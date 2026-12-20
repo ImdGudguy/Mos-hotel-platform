@@ -4,7 +4,8 @@ import { useRunAct, useStore } from "@/lib/store";
 import { CITIES } from "@/lib/data";
 import { available, createBooking, diffDays, eligibility, fmtDate, inr, priceStay, pts, rule, setBookingStatus } from "@/lib/engine";
 import { back, go, type Route } from "@/lib/router";
-import { Badge, Button, Card, Field, inputCls, Modal, Notice, PageTitle, StatusBadge } from "@/components/ui";
+import { Badge, Button, Card, Field, HotelArt, inputCls, Modal, Notice, PageTitle, StatusBadge } from "@/components/ui";
+import { Ico } from "@/components/art";
 import type { TKey } from "@/lib/i18n";
 
 export function Book({ route }: { route: Route }) {
@@ -33,10 +34,17 @@ export function Book({ route }: { route: Route }) {
     <div className="mx-auto max-w-2xl">
       <button onClick={() => back()} className="mb-3 text-sm font-semibold text-brand-700">← {t("back")}</button>
       <PageTitle title={t("reviewBooking")} />
-      <Card className="p-5">
-        <div className="font-bold">{b(h.name)}</div>
-        <div className="text-sm text-stone-600">{b(h.area)}, {b(city.name)}</div>
-        <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
+      <Card className="overflow-hidden p-0">
+        <div className="relative h-36 sm:h-44">
+          <HotelArt hotel={h} className="absolute inset-0" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
+          <div className="absolute bottom-3 left-4 text-white">
+            <div className="text-xl font-bold">{b(h.name)}</div>
+            <div className="flex items-center gap-1 text-sm text-white/85"><Ico name="pin" className="h-4 w-4" /> {b(h.area)}, {b(city.name)}</div>
+          </div>
+        </div>
+        <div className="p-5">
+        <dl className="grid grid-cols-2 gap-3 text-sm">
           <div><dt className="text-xs text-stone-500">{t("checkIn")}</dt><dd className="font-semibold">{fmtDate(checkIn, s.lang)} · {h.checkIn}</dd></div>
           <div><dt className="text-xs text-stone-500">{t("checkOut")}</dt><dd className="font-semibold">{fmtDate(checkOut, s.lang)} · {h.checkOut}</dd></div>
           <div><dt className="text-xs text-stone-500">{t("roomType")}</dt><dd className="font-semibold">{b(room.name)}</dd></div>
@@ -86,6 +94,7 @@ export function Book({ route }: { route: Route }) {
         >
           {t("confirmBooking")} · {pts(price.points)} {t("points")}{price.cash > 0 ? ` + ${inr(price.cash)}` : ""}
         </Button>
+        </div>
       </Card>
     </div>
   );
@@ -103,13 +112,14 @@ export function MyBookings() {
           const h = s.hotels.find((y) => y.id === x.hotelId)!;
           return (
             <button key={x.id} onClick={() => go(`/booking/${x.id}`)} className="text-left">
-              <Card className="flex flex-wrap items-center justify-between gap-3 p-4 transition hover:shadow-md">
-                <div>
+              <Card className="card-lift flex items-center gap-4 overflow-hidden p-0 pr-4">
+                <HotelArt hotel={h} className="h-24 w-24 shrink-0 sm:h-28 sm:w-36" />
+                <div className="min-w-0 flex-1 py-3">
                   <div className="font-bold">{b(h.name)}</div>
                   <div className="text-sm text-stone-600">{fmtDate(x.checkIn, s.lang)} → {fmtDate(x.checkOut, s.lang)} · {x.guests} {t("guests")}</div>
                   <div className="mt-1 font-mono text-xs text-stone-500">{x.id}</div>
                 </div>
-                <div className="text-right">
+                <div className="shrink-0 text-right">
                   <StatusBadge status={x.status} />
                   <div className="mt-1 text-sm font-semibold">{pts(x.points)} {t("points")}</div>
                 </div>
@@ -143,13 +153,19 @@ export function BookingDetail({ route }: { route: Route }) {
         <div className="mb-4"><Notice tone="emerald"><b>{t("requested")}.</b> {t("requestedSub")}</Notice></div>
       )}
       <Card className="overflow-hidden">
-        <div className="flex items-start justify-between gap-3 bg-stone-900 p-5 text-white">
-          <div>
-            <div className="text-xs uppercase tracking-widest text-stone-400">{t("voucher")}</div>
-            <div className="text-xl font-bold">{b(h.name)}</div>
-            <div className="text-sm text-stone-300">{b(h.area)}, {b(city.name)}</div>
+        <div className="relative h-44 text-white">
+          <HotelArt hotel={h} className="absolute inset-0" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+          <div className="absolute right-4 top-4"><StatusBadge status={bk.status} /></div>
+          <div className="absolute bottom-4 left-5">
+            <div className="text-[11px] font-semibold uppercase tracking-widest text-white/70">{t("voucher")}</div>
+            <div className="text-2xl font-bold">{b(h.name)}</div>
+            <div className="text-sm text-white/85">{b(h.area)}, {b(city.name)}</div>
           </div>
-          <StatusBadge status={bk.status} />
+        </div>
+        <div className="relative h-0 border-t-2 border-dashed border-stone-200">
+          <span className="absolute -left-3 -top-3 h-6 w-6 rounded-full bg-stone-50" />
+          <span className="absolute -right-3 -top-3 h-6 w-6 rounded-full bg-stone-50" />
         </div>
         <div className="grid grid-cols-2 gap-4 p-5 text-sm">
           <div><div className="text-xs text-stone-500">{t("bookingId")}</div><div className="font-mono font-bold">{bk.id}</div></div>

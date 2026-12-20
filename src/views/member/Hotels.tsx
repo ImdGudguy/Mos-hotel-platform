@@ -5,8 +5,9 @@ import { AMENITIES, CITIES } from "@/lib/data";
 import { addDays, diffDays, fmtDate, hotelAvailable, priceStay, pts, rangeLeft } from "@/lib/engine";
 import { go, qs, type Route } from "@/lib/router";
 import type { Hotel, State } from "@/lib/types";
-import { Badge, Button, Card, HotelArt, Notice, PageTitle } from "@/components/ui";
+import { Badge, Button, Card, cx, HotelArt, Notice, PageTitle } from "@/components/ui";
 import { SearchForm } from "./Home";
+import { CityScene, Ico, RoomScene } from "@/components/art";
 
 const hueOf = (h: Hotel) => CITIES.find((c) => c.id === h.cityId)!.hue;
 
@@ -46,9 +47,16 @@ export function Search({ route }: { route: Route }) {
 
   return (
     <div>
-      <Card className="mb-6 p-4">
-        <SearchForm key={route.q.toString()} initial={{ city: p.city, in: p.checkIn, out: p.checkOut, g: String(p.guests) }} />
-      </Card>
+      <div className="relative -mx-4 mb-6 overflow-hidden sm:mx-0 sm:rounded-3xl">
+        <div className="absolute inset-0"><CityScene cityId={p.city} align="bottom" /></div>
+        <div className="absolute inset-0 bg-gradient-to-b from-black/50 to-black/20" />
+        <div className="relative px-4 pb-4 pt-8 sm:px-6 sm:pt-10">
+          <h2 className="mb-4 text-3xl font-extrabold tracking-tight text-white drop-shadow sm:text-4xl">{b(city.name)}</h2>
+          <div className="rounded-2xl bg-white p-4 shadow-[var(--shadow-lift)]">
+            <SearchForm key={route.q.toString()} initial={{ city: p.city, in: p.checkIn, out: p.checkOut, g: String(p.guests) }} />
+          </div>
+        </div>
+      </div>
       <PageTitle
         title={`${t("resultsIn")} ${b(city.name)}`}
         sub={`${fmtDate(p.checkIn, s.lang)} → ${fmtDate(p.checkOut, s.lang)} · ${nights} ${nights > 1 ? t("nights") : t("night")} · ${p.guests} ${t("guests")}`}
@@ -59,39 +67,42 @@ export function Search({ route }: { route: Route }) {
         {withAvail.map(({ h, ok }) => {
           const left = Math.max(...h.rooms.map((r) => rangeLeft(s, h.id, r.id, p.checkIn, p.checkOut)));
           return (
-            <Card key={h.id} className={ok ? "overflow-hidden" : "overflow-hidden opacity-60"}>
+            <Card key={h.id} className={cx("card-lift overflow-hidden", !ok && "opacity-60")}>
               <div className="flex flex-col sm:flex-row">
-                <HotelArt hotel={h} hue={hueOf(h)} className="h-36 sm:h-auto sm:w-56" />
-                <div className="flex flex-1 flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-lg font-bold">{b(h.name)}</h3>
-                      <Badge tone="brand">{t(h.category)}</Badge>
-                    </div>
-                    <p className="text-sm text-stone-600">
-                      {b(h.area)} · {h.distanceKm} {t("fromLandmark")} {b(h.landmark)}
+                <button onClick={() => go(`/hotel/${h.id}` + qstr)} className="relative h-44 shrink-0 sm:h-auto sm:w-72" aria-label={b(h.name)}>
+                  <HotelArt hotel={h} className="absolute inset-0" />
+                  <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-brand-800 shadow-sm backdrop-blur">{t(h.category)}</span>
+                  {ok && left <= 2 && <span className="absolute bottom-3 left-3 rounded-full bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">{left} {t(left === 1 ? "roomLeft" : "roomsLeft")}</span>}
+                </button>
+                <div className="flex flex-1 flex-col gap-4 p-4 sm:flex-row sm:items-stretch sm:justify-between sm:p-5">
+                  <div className="min-w-0">
+                    <h3 className="text-xl font-bold tracking-tight">{b(h.name)}</h3>
+                    <p className="mt-0.5 flex items-center gap-1 text-sm text-stone-600">
+                      <Ico name="pin" className="h-4 w-4 text-brand-600" /> {b(h.area)} · {h.distanceKm} {t("fromLandmark")} {b(h.landmark)}
                     </p>
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {h.amenities.slice(0, 4).map((a) => (
-                        <span key={a} className="rounded bg-stone-100 px-2 py-0.5 text-xs text-stone-700">{b(AMENITIES[a])}</span>
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {h.amenities.slice(0, 5).map((a) => (
+                        <span key={a} className="inline-flex items-center gap-1 rounded-full bg-stone-100 px-2.5 py-1 text-xs font-medium text-stone-700">
+                          <Ico name={a} className="h-3.5 w-3.5" /> {b(AMENITIES[a])}
+                        </span>
                       ))}
                     </div>
-                    <div className="mt-2 text-sm">
+                    <div className="mt-3 text-sm">
                       {ok ? (
-                        <span className="font-semibold text-emerald-700">{t("available")} · {left} {t("roomsLeft")}</span>
+                        <span className="inline-flex items-center gap-1 font-semibold text-emerald-700"><Ico name="check" className="h-4 w-4" /> {t("available")} · {left} {t(left === 1 ? "roomLeft" : "roomsLeft")}</span>
                       ) : (
                         <span className="font-semibold text-rose-700">{t("soldOut")}</span>
                       )}
                     </div>
                   </div>
-                  <div className="flex flex-col items-start gap-2 sm:items-end">
+                  <div className="flex items-end justify-between gap-3 border-t border-stone-100 pt-3 sm:flex-col sm:items-end sm:border-0 sm:pt-0">
                     <div className="sm:text-right">
-                      <div className="text-2xl font-extrabold text-brand-700 tabular-nums">{pts(price.points)}</div>
+                      <div className="text-3xl font-extrabold tracking-tight text-brand-700 tabular-nums">{pts(price.points)}</div>
                       <div className="text-xs text-stone-500">{t("points")} {t("forStay")}</div>
                     </div>
-                    <div className="flex gap-2">
-                      <CompareToggle id={h.id} />
+                    <div className="flex flex-col items-end gap-2">
                       <Button size="sm" onClick={() => go(`/hotel/${h.id}` + qstr)}>{t("viewHotel")}</Button>
+                      <CompareToggle id={h.id} />
                     </div>
                   </div>
                 </div>
@@ -117,8 +128,12 @@ export function HotelDetail({ route }: { route: Route }) {
       <button onClick={() => go("/search" + qs({ city: h.cityId, in: p.checkIn, out: p.checkOut, g: p.guests }))} className="text-sm font-semibold text-brand-700">
         ← {t("back")}
       </button>
-      <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
-        <HotelArt hotel={h} hue={city.hue} className="h-48 md:h-64" />
+      <div className="grid h-60 grid-cols-3 grid-rows-2 gap-2 overflow-hidden rounded-3xl sm:h-96">
+        <div className="col-span-3 row-span-2 sm:col-span-2"><HotelArt hotel={h} className="h-full" /></div>
+        <div className="hidden sm:block"><CityScene cityId={h.cityId} title={city.name.en} /></div>
+        <div className="hidden sm:block"><RoomScene seed={Number(h.id.replace(/\D/g, "")) + 2} premium={h.category !== "budget"} view={h.cityId} /></div>
+      </div>
+      <div className="overflow-hidden rounded-2xl border border-stone-200/80 bg-white shadow-[var(--shadow-card)]">
         <div className="p-5">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold">{b(h.name)}</h1>
@@ -179,8 +194,8 @@ export function HotelDetail({ route }: { route: Route }) {
       <section className="grid gap-4 md:grid-cols-2">
         <Card className="p-4">
           <h2 className="mb-2 font-bold">{t("amenities")}</h2>
-          <ul className="grid grid-cols-2 gap-1 text-sm text-stone-700">
-            {h.amenities.map((a) => <li key={a}>✓ {b(AMENITIES[a])}</li>)}
+          <ul className="grid grid-cols-2 gap-2.5 text-sm text-stone-700">
+            {h.amenities.map((a) => <li key={a} className="flex items-center gap-2"><span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-50 text-brand-700"><Ico name={a} className="h-4 w-4" /></span>{b(AMENITIES[a])}</li>)}
           </ul>
         </Card>
         <Card className="p-4">

@@ -2,24 +2,25 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import type { BookingStatus, Hotel } from "@/lib/types";
 import { useStore } from "@/lib/store";
+import { CityScene, RoomScene } from "./art";
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
 type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "ghost" | "danger" | "success"; size?: "sm" | "md" };
 export function Button({ variant = "primary", size = "md", className, ...p }: BtnProps) {
   const v = {
-    primary: "bg-brand-600 text-white hover:bg-brand-700 disabled:bg-stone-300",
+    primary: "bg-gradient-to-b from-brand-500 to-brand-600 text-white shadow-sm shadow-brand-700/30 hover:from-brand-600 hover:to-brand-700 disabled:from-stone-300 disabled:to-stone-300 disabled:shadow-none",
     secondary: "bg-white text-stone-800 border border-stone-300 hover:bg-stone-100 disabled:text-stone-400",
     ghost: "text-brand-700 hover:bg-brand-50",
     danger: "bg-white text-rose-700 border border-rose-300 hover:bg-rose-50",
     success: "bg-emerald-600 text-white hover:bg-emerald-700",
   }[variant];
   const s = size === "sm" ? "px-3 py-1.5 text-sm" : "px-4 py-2.5 text-sm";
-  return <button {...p} className={cx("inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition disabled:cursor-not-allowed", v, s, className)} />;
+  return <button {...p} className={cx("inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed", v, s, className)} />;
 }
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx("rounded-xl border border-stone-200 bg-white", className)}>{children}</div>;
+  return <div className={cx("rounded-2xl border border-stone-200/80 bg-white shadow-[var(--shadow-card)]", className)}>{children}</div>;
 }
 
 export function Badge({ children, tone = "stone" }: { children: ReactNode; tone?: "stone" | "amber" | "emerald" | "rose" | "sky" | "brand" | "violet" }) {
@@ -95,19 +96,13 @@ export function Notice({ tone = "amber", children }: { tone?: "amber" | "rose" |
   return <div className={cx("rounded-lg border px-3 py-2.5 text-sm", t)}>{children}</div>;
 }
 
-// Placeholder art: no real hotel photos in the prototype.
-export function HotelArt({ hotel, hue, className }: { hotel: Hotel; hue: number; className?: string }) {
-  const initials = hotel.name.en.split(" ").slice(0, 2).map((w) => w[0]).join("");
+// Illustrated hotel art (no real photos in the prototype): the room in front,
+// the city outside its window.
+export function HotelArt({ hotel, className, variant = "room" }: { hotel: Hotel; hue?: number; className?: string; variant?: "room" | "city" }) {
+  const seed = Number(hotel.id.replace(/\D/g, "")) + hotel.cityId.length;
   return (
-    <div
-      className={cx("relative flex items-end overflow-hidden", className)}
-      style={{ background: `linear-gradient(135deg, hsl(${hue} 70% 55%), hsl(${(hue + 30) % 360} 60% 35%))` }}
-      aria-hidden
-    >
-      <svg viewBox="0 0 200 80" className="absolute inset-x-0 bottom-0 w-full opacity-25" preserveAspectRatio="none">
-        <path d="M0 80V52l14-8v-14l6-6 6 6v14l14 8h10V40l10-12 10 12v16h20V30l12-14 12 14v26h18V44l8-8 8 8v12h14l12-10 14 10v24z" fill="white" />
-      </svg>
-      <span className="relative m-3 rounded-md bg-black/25 px-2 py-1 text-xs font-bold tracking-widest text-white">{initials}</span>
+    <div className={cx(className?.includes("absolute") ? "" : "relative", "overflow-hidden bg-stone-200", className)}>
+      {variant === "city" ? <CityScene cityId={hotel.cityId} /> : <RoomScene seed={seed} premium={hotel.category === "premium"} view={hotel.cityId} />}
     </div>
   );
 }

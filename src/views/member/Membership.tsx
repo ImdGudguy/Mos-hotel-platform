@@ -5,6 +5,8 @@ import { addDays, available, diffDays, expiredPoints, expiringSoon, fmtDate, gst
 import { go, type Route } from "@/lib/router";
 import { Badge, Button, Card, cx, Notice, PageTitle, Stat, Table } from "@/components/ui";
 import type { LedgerType } from "@/lib/types";
+import { MemberCard } from "@/components/MemberCard";
+import { Ico } from "@/components/art";
 
 type Product = "membership" | "topup" | "renewal";
 
@@ -29,7 +31,20 @@ export function Plans() {
       />
       <div className="grid gap-4 md:grid-cols-2">
         {cards.map((c) => (
-          <Card key={c.p} className={cx("flex flex-col p-6", c.p !== "topup" && "border-brand-300 ring-1 ring-brand-200")}>
+          <Card key={c.p} className={cx("flex flex-col overflow-hidden p-0", c.p !== "topup" && "ring-2 ring-brand-300")}>
+            <div className={cx("flex justify-center px-6 pb-2 pt-6", c.p !== "topup" ? "bg-gradient-to-br from-brand-50 to-amber-50" : "bg-stone-50")}>
+              {c.p !== "topup" ? (
+                <MemberCard sample={!active} className="max-w-[260px]" />
+              ) : (
+                <div className="grid aspect-[1.6/1] w-full max-w-[260px] place-items-center rounded-2xl border-2 border-dashed border-brand-300 bg-white text-center">
+                  <div>
+                    <div className="text-4xl font-extrabold text-brand-700">+{pts(c.points)}</div>
+                    <div className="text-sm font-semibold text-stone-600">{t("points")}</div>
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className="flex flex-1 flex-col p-6">
             <div className="text-sm font-semibold uppercase tracking-wide text-brand-700">{c.title}</div>
             <div className="mt-2 text-3xl font-extrabold">{inr(c.price)} <span className="text-base font-semibold text-stone-500">+ GST</span></div>
             <div className="mt-1 text-lg font-bold text-stone-800">{pts(c.points)} {t("points")}</div>
@@ -39,6 +54,7 @@ export function Plans() {
             )}
             {c.why && <p className="mt-3 text-sm text-stone-500">{c.why}</p>}
             <Button className="mt-4" disabled={!c.enabled} onClick={() => go(`/checkout/${c.p}`)}>{t("buy")}</Button>
+            </div>
           </Card>
         ))}
       </div>
@@ -65,10 +81,11 @@ export function Checkout({ route }: { route: Route }) {
     const pay = s.payments.find((p) => p.id === done);
     return (
       <Card className="mx-auto max-w-md p-6 text-center">
-        <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-emerald-100 text-2xl text-emerald-700">✓</div>
+        <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-emerald-100 text-emerald-700"><Ico name="check" className="h-7 w-7" /></div>
         <h1 className="mt-3 text-xl font-bold">{t("paid")}</h1>
         <p className="mt-1 text-stone-600"><b>{pts(points)}</b> {t("pointsCredited")}</p>
         {pay && <p className="mt-2 text-xs text-stone-500">{t("invoice")}: {pay.invoiceNo} · {inr(pay.total)}</p>}
+        <div className="mt-5 flex justify-center"><MemberCard className="max-w-[280px]" /></div>
         <div className="mt-5 flex justify-center gap-2">
           <Button variant="secondary" onClick={() => go("/wallet")}>{t("goWallet")}</Button>
           <Button onClick={() => go("/search")}>{t("findHotel")}</Button>
@@ -127,27 +144,44 @@ export function Wallet() {
     <div>
       <PageTitle title={t("wallet")} sub={t("spendOrder")} right={<Button onClick={() => go("/plans")}>{s.member.membership ? t("topup") : t("joinNow")}</Button>} />
       {!s.lots.length && <div className="mb-4"><Notice tone="sky">{t("noPoints")}</Notice></div>}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-        <Stat label={t("availablePts")} value={pts(available(s))} tone="brand" />
-        <Stat label={t("heldPts")} value={pts(heldPoints(s))} tone="amber" />
-        <Stat label={t("expiringPts")} value={pts(expiringSoon(s))} tone={expiringSoon(s) > 0 ? "rose" : undefined} />
-        <Stat label={t("usedPts")} value={pts(usedPoints(s))} />
-        <Stat label={t("expiredPts")} value={pts(expiredPoints(s))} />
+      <div className="grid items-center gap-5 md:grid-cols-[minmax(0,22rem)_1fr]">
+        {s.member.membership ? <MemberCard /> : <MemberCard sample className="opacity-60 grayscale" />}
+        <div className="grid grid-cols-2 gap-3">
+          <Stat label={t("heldPts")} value={pts(heldPoints(s))} tone="amber" />
+          <Stat label={t("expiringPts")} value={pts(expiringSoon(s))} tone={expiringSoon(s) > 0 ? "rose" : undefined} />
+          <Stat label={t("usedPts")} value={pts(usedPoints(s))} />
+          <Stat label={t("expiredPts")} value={pts(expiredPoints(s))} />
+        </div>
       </div>
 
-      <h2 className="mb-2 mt-8 text-lg font-bold">{t("lots")}</h2>
-      <Card>
-        <Table
-          head={[t("source"), t("credited"), t("remaining"), t("expires")]}
-          rows={lots.map((l) => [
-            t(`src_${l.source}`),
-            pts(l.points),
-            <b key="r">{pts(l.remaining)}</b>,
-            l.expires < s.today ? <Badge key="e" tone="rose">{t("expired")} {fmtDate(l.expires, s.lang)}</Badge> : fmtDate(l.expires, s.lang),
-          ])}
-          empty="—"
-        />
-      </Card>
+      <h2 className="mb-3 mt-8 text-lg font-bold">{t("lots")}</h2>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {!lots.length && <Card className="p-4 text-sm text-stone-500">—</Card>}
+        {lots.map((l) => {
+          const dead = l.expires < s.today;
+          const pct = Math.round((l.remaining / l.points) * 100);
+          return (
+            <Card key={l.id} className="p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <span className={cx("grid h-9 w-9 place-items-center rounded-lg", dead ? "bg-stone-100 text-stone-400" : "bg-brand-50 text-brand-700")}><Ico name="card" className="h-4 w-4" /></span>
+                  <div>
+                    <div className="font-semibold">{t(`src_${l.source}`)}</div>
+                    <div className="text-xs text-stone-500">{dead ? <span className="font-semibold text-rose-700">{t("expired")} {fmtDate(l.expires, s.lang)}</span> : `${t("expires")}: ${fmtDate(l.expires, s.lang)}`}</div>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="text-lg font-bold tabular-nums">{pts(l.remaining)}</div>
+                  <div className="text-xs text-stone-500">/ {pts(l.points)}</div>
+                </div>
+              </div>
+              <div className="mt-3 h-2 overflow-hidden rounded-full bg-stone-100">
+                <div className={cx("h-full rounded-full", dead ? "bg-stone-300" : "bg-gradient-to-r from-brand-500 to-amber-400")} style={{ width: `${pct}%` }} />
+              </div>
+            </Card>
+          );
+        })}
+      </div>
 
       <h2 className="mb-2 mt-8 text-lg font-bold">{t("history")}</h2>
       <Card>

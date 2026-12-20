@@ -6,7 +6,8 @@ import { CITIES } from "@/lib/data";
 import { adjustPoints, auditLog, available, escalate, fmtDate, heldPoints, inr, nowTs, payoutFor, priceStay, pts, purchase, setBookingStatus } from "@/lib/engine";
 import { go } from "@/lib/router";
 import { Badge, Button, Card, cx, Field, inputCls, Modal, Notice, PageTitle, Stat, StatusBadge, Table } from "@/components/ui";
-import type { Booking, Rule, RuleStatus } from "@/lib/types";
+import type { Booking, BookingStatus, Rule, RuleStatus } from "@/lib/types";
+import { addDays as addD, diffDays } from "@/lib/engine";
 
 const OPS = "MOS Ops (Ritu)";
 const ADMIN = "MOS Admin (Owner)";
@@ -29,6 +30,30 @@ export function Dashboard() {
   const payoutDue = s.bookings.filter((b) => b.status === "completed").reduce((a, b) => a + payoutFor(s, b).total, 0);
   const byCity = CITIES.map((c) => ({ c, n: s.bookings.filter((b) => s.hotels.find((h) => h.id === b.hotelId)?.cityId === c.id).length }));
   const max = Math.max(1, ...byCity.map((x) => x.n));
+  const weeks = Array.from({ length: 6 }, (_, i) => {
+    const start = addD(s.today, -7 * (6 - i) + 1);
+    const total = s.payments
+      .filter((p) => ["membership", "renewal", "topup"].includes(p.type) && p.status !== "failed")
+      .filter((p) => { const d = diffDays(start, p.ts.slice(0, 10)); return d >= 0 && d < 7; })
+      .reduce((a, p) => a + p.amount, 0);
+    return { start, total };
+  });
+  const maxWeek = Math.max(1, ...weeks.map((w) => w.total));
+  const groups: { k: string; label: string; c: string; st: BookingStatus[] }[] = [
+    { k: "p", label: "Awaiting hotel", c: "#f59e0b", st: ["pending"] },
+    { k: "c", label: "Confirmed / in-house", c: "#10b981", st: ["confirmed", "checked_in"] },
+    { k: "d", label: "Completed", c: "#c2410c", st: ["completed"] },
+    { k: "x", label: "Cancelled / no-show", c: "#a8a29e", st: ["cancelled", "rejected", "auto_cancelled", "no_show", "hotel_failure"] },
+  ];
+  const totalB = Math.max(1, s.bookings.length);
+  let off = 0;
+  const donut = groups.map((g) => {
+    const n = s.bookings.filter((b) => g.st.includes(b.status)).length;
+    const pct = (n / totalB) * 100;
+    const r = { ...g, n, pct, off };
+    off += pct;
+    return r;
+  });
 
   return (
     <div className="space-y-6">
@@ -48,14 +73,45 @@ export function Dashboard() {
         <Stat label="Active hotels" value={s.hotels.filter((h) => h.status === "active").length} sub={`${s.hotels.filter((h) => h.status === "under_review").length} awaiting approval`} />
         <Stat label="Rules awaiting approval" value={s.rules.filter((r) => r.status === "pending").length} tone="amber" sub="Section 18 decisions" />
       </div>
+      <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+        <Card className="p-5">
+          <h2 className="font-bold">Collections by week</h2>
+          <p className="text-xs text-stone-500">Membership, renewal and top-up, excl. GST · last 6 weeks</p>
+          <div className="mt-5 flex h-44 items-end gap-3">
+            {weeks.map((w) => (
+              <div key={w.start} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
+                <span className="text-[11px] font-semibold tabular-nums text-stone-600">{w.total ? `₹${Math.round(w.total / 1000)}k` : ""}</span>
+                <div className="w-full max-w-11 rounded-t-xl bg-gradient-to-t from-brand-600 to-amber-400" style={{ height: `${(w.total / maxWeek) * 100}%`, minHeight: w.total ? 4 : 0 }} />
+                <span className="text-[11px] text-stone-500">{fmtDate(w.start).split(" ").slice(0, 2).join(" ")}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+        <Card className="p-5">
+          <h2 className="font-bold">Bookings by status</h2>
+          <div className="mt-4 flex items-center gap-5">
+            <svg viewBox="0 0 42 42" className="h-36 w-36 shrink-0 -rotate-90" aria-label="Bookings by status">
+              <circle cx="21" cy="21" r="15.9" fill="none" stroke="#f5f5f4" strokeWidth="6" />
+              {donut.map((d) => (
+                <circle key={d.k} cx="21" cy="21" r="15.9" fill="none" stroke={d.c} strokeWidth="6" strokeDasharray={`${d.pct} ${100 - d.pct}`} strokeDashoffset={-d.off} />
+              ))}
+            </svg>
+            <ul className="space-y-1.5 text-sm">
+              {donut.map((d) => (
+                <li key={d.k} className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{ background: d.c }} />{d.label}<b className="ml-auto pl-3 tabular-nums">{d.n}</b></li>
+              ))}
+            </ul>
+          </div>
+        </Card>
+      </div>
       <Card className="p-5">
         <h2 className="mb-4 font-bold">Bookings by city</h2>
-        <div className="space-y-2">
+        <div className="space-y-3">
           {byCity.map(({ c, n }) => (
             <div key={c.id} className="flex items-center gap-3 text-sm">
-              <span className="w-24 shrink-0">{c.name.en}</span>
-              <div className="h-5 flex-1 rounded bg-stone-100">
-                <div className="h-5 rounded bg-brand-500" style={{ width: `${(n / max) * 100}%` }} />
+              <span className="w-24 shrink-0 font-medium">{c.name.en}</span>
+              <div className="h-6 flex-1 overflow-hidden rounded-lg bg-stone-100">
+                <div className="h-6 rounded-lg bg-gradient-to-r from-brand-600 to-amber-400" style={{ width: `${(n / max) * 100}%` }} />
               </div>
               <span className="w-8 text-right font-semibold tabular-nums">{n}</span>
             </div>

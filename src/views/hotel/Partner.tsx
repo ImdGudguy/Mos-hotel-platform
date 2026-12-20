@@ -2,7 +2,8 @@
 import { useState } from "react";
 import { useStore } from "@/lib/store";
 import { addDays, fmtDate, inr, payoutFor, roomsLeft, setBookingStatus } from "@/lib/engine";
-import { Badge, Button, Card, cx, Field, inputCls, Modal, Notice, PageTitle, StatusBadge, Table } from "@/components/ui";
+import { Badge, Button, Card, cx, Field, HotelArt, inputCls, Modal, Notice, PageTitle, StatusBadge, Table } from "@/components/ui";
+import { Ico } from "@/components/art";
 import type { Booking } from "@/lib/types";
 
 function HotelPicker() {
@@ -13,6 +14,43 @@ function HotelPicker() {
         {s.hotels.filter((h) => h.status === "active").map((h) => <option key={h.id} value={h.id}>{b(h.name)}</option>)}
       </select>
     </Field>
+  );
+}
+
+function HotelHeader() {
+  const { s, act, t, b } = useStore();
+  const h = s.hotels.find((x) => x.id === s.activeHotelId)!;
+  const mine = s.bookings.filter((x) => x.hotelId === h.id);
+  const pending = mine.filter((x) => x.status === "pending").length;
+  const arrivals = mine.filter((x) => ["confirmed", "checked_in"].includes(x.status) && x.checkIn <= s.today && x.checkOut > s.today).length;
+  const due = mine.filter((x) => x.status === "completed").reduce((a, x) => a + payoutFor(s, x).total, 0);
+  return (
+    <div className="relative -mx-4 mb-6 overflow-hidden sm:mx-0 sm:rounded-3xl">
+      <HotelArt hotel={h} className="absolute inset-0" />
+      <div className="absolute inset-0 bg-gradient-to-r from-stone-950/90 via-stone-900/70 to-stone-900/30" />
+      <div className="relative p-5 text-white sm:p-7">
+        <label className="block max-w-xs">
+          <span className="mb-1 block text-xs font-semibold text-white/70">{t("hp_hotel")}</span>
+          <select className="w-full rounded-xl border-0 bg-white/15 px-3 py-2 text-base font-bold text-white backdrop-blur [&>option]:text-stone-900" value={s.activeHotelId} onChange={(e) => act((d) => void (d.activeHotelId = e.target.value))}>
+            {s.hotels.filter((x) => x.status === "active").map((x) => <option key={x.id} value={x.id}>{b(x.name)}</option>)}
+          </select>
+        </label>
+        <p className="mt-1 text-[11px] text-white/60">Prototype only: a real hotel login sees only its own property.</p>
+        <div className="mt-5 grid grid-cols-3 gap-2 sm:max-w-lg sm:gap-3">
+          {[
+            { n: String(pending), l: t("hp_requests"), icon: "clock", hot: pending > 0 },
+            { n: String(arrivals), l: t("hp_arrivals"), icon: "bed", hot: false },
+            { n: inr(due), l: t("hp_due"), icon: "card", hot: false },
+          ].map((x) => (
+            <div key={x.l} className={cx("rounded-2xl p-3 backdrop-blur", x.hot ? "bg-amber-400/25 ring-1 ring-amber-300/50" : "bg-white/10")}>
+              <Ico name={x.icon} className="h-4 w-4 text-white/80" />
+              <div className="mt-1 text-xl font-extrabold tabular-nums sm:text-2xl">{x.n}</div>
+              <div className="line-clamp-2 text-[11px] leading-tight text-white/75">{x.l}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -42,7 +80,7 @@ export function PartnerHome() {
 
   return (
     <div className="space-y-8">
-      <div className="max-w-sm"><HotelPicker /></div>
+      <div><HotelHeader /></div>
 
       <section>
         <PageTitle title={t("hp_requests")} sub={t("hp_respondBy")} />
@@ -119,7 +157,7 @@ export function PartnerAvailability() {
   const days = Array.from({ length: 14 }, (_, i) => addDays(s.today, i));
   return (
     <div>
-      <div className="mb-6 max-w-sm"><HotelPicker /></div>
+      <HotelHeader />
       <PageTitle title={t("hp_availability")} sub={t("hp_availSub")} />
       {h.rooms.map((r) => (
         <Card key={r.id} className="mb-4 p-4">
@@ -162,7 +200,7 @@ export function PartnerSettlement() {
   const total = done.reduce((a, x) => a + payoutFor(s, x).total, 0);
   return (
     <div>
-      <div className="mb-6 max-w-sm"><HotelPicker /></div>
+      <HotelHeader />
       <PageTitle title={t("hp_settlement")} sub={t("hp_settleSub")} right={<div className="text-right"><div className="text-xs text-stone-500">{t("hp_due")}</div><div className="text-2xl font-bold text-brand-700">{inr(total)}</div></div>} />
       <Card>
         <Table
