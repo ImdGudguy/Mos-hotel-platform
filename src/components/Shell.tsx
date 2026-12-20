@@ -38,6 +38,21 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
   ];
   const nav = s.role === "member" ? memberNav : s.role === "hotel" ? hotelNav : adminNav;
 
+  // Phone bottom bar: the five member destinations people use most; Compare
+  // stays reachable from search results and carries its own count there.
+  const memberTabs = [
+    { to: "/", label: t("home"), keys: ["home"], icon: "home" },
+    { to: "/search", label: t("hotels"), keys: ["search", "compare"], icon: "search", badge: s.compare.length || 0 },
+    { to: "/wallet", label: t("wallet"), keys: ["wallet"], icon: "wallet" },
+    { to: "/bookings", label: t("myBookings"), keys: ["bookings"], icon: "bed" },
+    { to: "/plans", label: t("membership"), keys: ["plans"], icon: "star" },
+  ].map((x) => ({ ...x, key: x.to }));
+  const hotelTabs = [
+    { to: "/partner", label: t("hp_requests"), keys: ["partner"], icon: "inbox", badge: s.bookings.filter((b) => b.hotelId === s.activeHotelId && b.status === "pending").length },
+    { to: "/partner/availability", label: t("hp_availability"), keys: ["availability"], icon: "calendar" },
+    { to: "/partner/settlement", label: t("hp_settlement"), keys: ["settlement"], icon: "rupee" },
+  ].map((x) => ({ ...x, key: x.to }));
+
   const switchRole = (r: Role) => {
     act((d) => {
       d.role = r;
@@ -48,12 +63,23 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
 
   return (
     <div className="min-h-screen">
-      {/* Demo bar: only exists in the prototype */}
+      {/* Demo bar: only exists in the prototype. One slim line on phones. */}
       <div className="bg-stone-900 text-stone-100">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 text-xs">
-          <span className="font-semibold text-amber-300">PROTOTYPE</span>
+        <div className="mx-auto flex max-w-6xl items-center gap-2 px-3 py-1.5 text-xs sm:gap-4 sm:px-4 sm:py-2">
+          <span className="font-semibold text-amber-300">DEMO</span>
           <span className="hidden text-stone-300 md:inline">{t("prototype")}</span>
-          <div className="ml-auto flex items-center gap-1 rounded-lg bg-stone-800 p-0.5" role="tablist" aria-label="View as">
+          <label className="sr-only" htmlFor="role-pick">View as</label>
+          <select
+            id="role-pick"
+            value={s.role}
+            onChange={(e) => switchRole(e.target.value as Role)}
+            className="ml-auto rounded-md bg-white px-2 py-1 font-semibold text-stone-900 sm:hidden"
+          >
+            <option value="member">Member site</option>
+            <option value="hotel">Hotel portal</option>
+            <option value="admin">MOS Admin</option>
+          </select>
+          <div className="ml-auto hidden items-center gap-1 rounded-lg bg-stone-800 p-0.5 sm:flex" role="tablist" aria-label="View as">
             {(["member", "hotel", "admin"] as Role[]).map((r) => (
               <button
                 key={r}
@@ -64,8 +90,8 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
               </button>
             ))}
           </div>
-          <button onClick={() => setDemoOpen(true)} className="rounded-md border border-stone-600 px-2 py-1 font-semibold hover:bg-stone-800">
-            Demo date: {fmtDate(s.today)}
+          <button onClick={() => setDemoOpen(true)} className="whitespace-nowrap rounded-md border border-stone-600 px-2 py-1 font-semibold hover:bg-stone-800" aria-label="Demo date and reset">
+            <span className="hidden sm:inline">Demo date: </span>{fmtDate(s.today)}
           </button>
         </div>
       </div>
@@ -95,22 +121,46 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
             )}
           </div>
         </div>
-        <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-2 pb-2" aria-label="Main">
-          {nav.map((n) => (
-            <button
-              key={n.key}
-              onClick={() => go(n.to)}
-              className={cx("whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold", active === n.key ? "bg-brand-50 text-brand-800" : "text-stone-600 hover:bg-stone-100")}
-            >
-              {n.label}
-            </button>
-          ))}
-        </nav>
+        <div className={cx("relative", s.role !== "admin" && "hidden sm:block")}>
+          <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-2 pb-2 [scrollbar-width:none]" aria-label="Main">
+            {nav.map((n) => (
+              <button
+                key={n.key}
+                onClick={() => go(n.to)}
+                className={cx("whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold", active === n.key ? "bg-brand-50 text-brand-800" : "text-stone-600 hover:bg-stone-100")}
+              >
+                {n.label}
+              </button>
+            ))}
+          </nav>
+          <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white sm:hidden" aria-hidden />
+        </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
+      <main className="mx-auto max-w-6xl px-4 py-5 sm:py-6">{children}</main>
 
-      <footer className="mx-auto max-w-6xl px-4 pb-10 pt-4 text-xs text-stone-500">
+      {s.role !== "admin" && (
+        <nav
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
+          aria-label="Main"
+        >
+          <div className="flex">
+            {(s.role === "member" ? memberTabs : hotelTabs).map((n) => (
+              <button
+                key={n.key}
+                onClick={() => go(n.to)}
+                className={cx("relative flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-semibold", n.keys.includes(active) ? "text-brand-700" : "text-stone-500")}
+              >
+                <Icon name={n.icon} />
+                <span className="max-w-full truncate px-1">{n.label}</span>
+                {n.badge ? <span className="absolute right-1/4 top-1 rounded-full bg-brand-600 px-1.5 text-[10px] text-white">{n.badge}</span> : null}
+              </button>
+            ))}
+          </div>
+        </nav>
+      )}
+
+      <footer className={cx("mx-auto max-w-6xl px-4 pt-4 text-xs text-stone-500", s.role !== "admin" ? "pb-24 sm:pb-10" : "pb-10")}>
         MOS · Varanasi · Ayodhya · Prayagraj · Lucknow · Prototype v0.1 for requirement v1.3
       </footer>
 
@@ -139,5 +189,23 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
         </Button>
       </Modal>
     </div>
+  );
+}
+
+const ICONS: Record<string, string> = {
+  home: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
+  search: "M11 4a7 7 0 1 0 4.4 12.4L20 21l1-1-4.6-4.6A7 7 0 0 0 11 4zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10z",
+  wallet: "M4 6h14a2 2 0 0 1 2 2v1h-5a3 3 0 0 0 0 6h5v1a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zm11 5h6v2h-6a1 1 0 0 1 0-2z",
+  bed: "M3 6h2v6h6V8h7a3 3 0 0 1 3 3v7h-2v-3H5v3H3zm4 1a2 2 0 1 1 0 4 2 2 0 0 1 0-4z",
+  star: "m12 3 2.6 5.6 6.1.6-4.6 4.1 1.3 6L12 16.3 6.6 19.3l1.3-6L3.3 9.2l6.1-.6z",
+  inbox: "M4 4h16l2 9v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-6zm1.6 2-1.4 7H8l1 2h6l1-2h3.8l-1.4-7z",
+  calendar: "M7 2h2v2h6V2h2v2h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2zm-2 8v9h14v-9z",
+  rupee: "M6 3h12v2h-4.2c.6.6 1 1.3 1.1 2H18v2h-3.1c-.4 2.3-2.4 4-4.9 4h-.6l6 7h-2.7l-6-7V11h3.3c1.3 0 2.4-.8 2.8-2H6V7h6.7c-.4-1.2-1.5-2-2.8-2H6z",
+};
+function Icon({ name }: { name: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor" aria-hidden>
+      <path d={ICONS[name]} />
+    </svg>
   );
 }

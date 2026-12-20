@@ -127,32 +127,58 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
   );
 }
 
-export function Table({ head, rows, empty }: { head: ReactNode[]; rows: ReactNode[][]; empty?: string }) {
+export function Table({ head, rows, empty, stack }: { head: ReactNode[]; rows: ReactNode[][]; empty?: string; stack?: boolean }) {
+  // On phones, tables with more than three columns turn into stacked cards:
+  // the first cell is the card's title, the rest are label / value lines.
+  const asCards = stack ?? head.length > 3;
+  const isBlank = (c: ReactNode) => c === "" || c === null || c === undefined || c === false;
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
-        <thead>
-          <tr className="border-b border-stone-200 text-xs uppercase tracking-wide text-stone-500">
-            {head.map((h, i) => (
-              <th key={i} className="px-3 py-2 font-semibold">{h}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.length === 0 && (
-            <tr>
-              <td colSpan={head.length} className="px-3 py-6 text-center text-stone-500">{empty ?? "Nothing yet"}</td>
-            </tr>
-          )}
+    <>
+      {asCards && (
+        <div className="divide-y divide-stone-100 sm:hidden">
+          {rows.length === 0 && <div className="px-3 py-6 text-center text-sm text-stone-500">{empty ?? "Nothing yet"}</div>}
           {rows.map((r, i) => (
-            <tr key={i} className="border-b border-stone-100 last:border-0">
-              {r.map((c, j) => (
-                <td key={j} className="px-3 py-2.5 align-top">{c}</td>
+            <div key={i} className="space-y-1.5 px-3 py-3">
+              <div className="text-sm font-semibold">{r[0]}</div>
+              {r.slice(1).map((c, j) =>
+                isBlank(c) ? null : isBlank(head[j + 1]) ? (
+                  <div key={j} className="text-sm">{c}</div>
+                ) : (
+                  <div key={j} className="flex items-start justify-between gap-4 text-sm">
+                    <span className="shrink-0 text-xs text-stone-500">{head[j + 1]}</span>
+                    <span className="min-w-0 text-right">{c}</span>
+                  </div>
+                ),
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+      <div className={cx("overflow-x-auto", asCards && "hidden sm:block")}>
+        <table className="w-full text-left text-sm">
+          <thead>
+            <tr className="border-b border-stone-200 text-xs uppercase tracking-wide text-stone-500">
+              {head.map((h, i) => (
+                <th key={i} className="px-3 py-2 font-semibold">{h}</th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {rows.length === 0 && (
+              <tr>
+                <td colSpan={head.length} className="px-3 py-6 text-center text-stone-500">{empty ?? "Nothing yet"}</td>
+              </tr>
+            )}
+            {rows.map((r, i) => (
+              <tr key={i} className="border-b border-stone-100 last:border-0">
+                {r.map((c, j) => (
+                  <td key={j} className="px-3 py-2.5 align-top">{c}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }

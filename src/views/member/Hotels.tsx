@@ -224,17 +224,22 @@ export function Compare({ route }: { route: Route }) {
   return (
     <div>
       <PageTitle title={t("compareTitle")} sub={`${fmtDate(p.checkIn, s.lang)} → ${fmtDate(p.checkOut, s.lang)} · ${p.guests} ${t("guests")}`} />
-      <Card className="overflow-x-auto">
-        <table className="w-full text-sm" style={{ minWidth: 120 + list.length * 180 }}>
+      {/* Fits the screen on phones: narrow label column, hotels share the rest */}
+      <Card className="overflow-hidden">
+        <table className="w-full table-fixed text-xs sm:text-sm">
+          <colgroup>
+            <col className="w-[5.5rem] sm:w-40" />
+            {list.map((h) => <col key={h.id} />)}
+          </colgroup>
           <thead>
-            <tr className="border-b border-stone-200">
-              <th className="w-28 p-3" />
+            <tr className="border-b border-stone-200 bg-stone-50">
+              <th className="p-2 sm:p-3" />
               {list.map((h) => (
-                <th key={h.id} className="p-3 text-left align-top">
-                  <div className="font-bold">{b(h.name)}</div>
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <Button size="sm" onClick={() => go(`/hotel/${h.id}` + qs({ in: p.checkIn, out: p.checkOut, g: p.guests }))}>{t("viewHotel")}</Button>
-                    <Button size="sm" variant="ghost" onClick={() => act((d) => void (d.compare = d.compare.filter((x) => x !== h.id)))}>{t("remove")}</Button>
+                <th key={h.id} className="p-2 text-left align-top sm:p-3">
+                  <div className="text-sm font-bold leading-snug">{b(h.name)}</div>
+                  <div className="mt-2 flex flex-col items-start gap-1 sm:flex-row sm:gap-2">
+                    <Button size="sm" className="!px-2.5 !py-1.5 text-xs whitespace-nowrap sm:text-sm" onClick={() => go(`/hotel/${h.id}` + qs({ in: p.checkIn, out: p.checkOut, g: p.guests }))}>{t("viewHotel")}</Button>
+                    <button className="text-xs font-semibold text-brand-700" onClick={() => act((d) => void (d.compare = d.compare.filter((x) => x !== h.id)))}>{t("remove")}</button>
                   </div>
                 </th>
               ))}
@@ -243,8 +248,8 @@ export function Compare({ route }: { route: Route }) {
           <tbody>
             {rows.map(([label, f]) => (
               <tr key={label} className="border-b border-stone-100 last:border-0">
-                <td className="p-3 text-xs font-semibold text-stone-500">{label}</td>
-                {list.map((h) => <td key={h.id} className="p-3">{f(h)}</td>)}
+                <td className="p-2 font-semibold text-stone-500 sm:p-3">{label}</td>
+                {list.map((h) => <td key={h.id} className="break-words p-2 sm:p-3">{f(h)}</td>)}
               </tr>
             ))}
           </tbody>
