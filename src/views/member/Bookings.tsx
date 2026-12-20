@@ -39,7 +39,7 @@ export function Book({ route }: { route: Route }) {
           <HotelArt hotel={h} className="absolute inset-0" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
           <div className="absolute bottom-3 left-4 text-white">
-            <div className="text-xl font-bold">{b(h.name)}</div>
+            <div className="font-display text-3xl">{b(h.name)}</div>
             <div className="flex items-center gap-1 text-sm text-white/85"><Ico name="pin" className="h-4 w-4" /> {b(h.area)}, {b(city.name)}</div>
           </div>
         </div>
@@ -115,7 +115,7 @@ export function MyBookings() {
               <Card className="card-lift flex items-center gap-4 overflow-hidden p-0 pr-4">
                 <HotelArt hotel={h} className="h-24 w-24 shrink-0 sm:h-28 sm:w-36" />
                 <div className="min-w-0 flex-1 py-3">
-                  <div className="font-bold">{b(h.name)}</div>
+                  <div className="font-display text-xl text-brand-800">{b(h.name)}</div>
                   <div className="text-sm text-stone-600">{fmtDate(x.checkIn, s.lang)} → {fmtDate(x.checkOut, s.lang)} · {x.guests} {t("guests")}</div>
                   <div className="mt-1 font-mono text-xs text-stone-500">{x.id}</div>
                 </div>
@@ -158,14 +158,14 @@ export function BookingDetail({ route }: { route: Route }) {
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
           <div className="absolute right-4 top-4"><StatusBadge status={bk.status} /></div>
           <div className="absolute bottom-4 left-5">
-            <div className="text-[11px] font-semibold uppercase tracking-widest text-white/70">{t("voucher")}</div>
-            <div className="text-2xl font-bold">{b(h.name)}</div>
+            <div className="eyebrow !text-gold-300">{t("voucher")}</div>
+            <div className="font-display text-3xl">{b(h.name)}</div>
             <div className="text-sm text-white/85">{b(h.area)}, {b(city.name)}</div>
           </div>
         </div>
         <div className="relative h-0 border-t-2 border-dashed border-stone-200">
-          <span className="absolute -left-3 -top-3 h-6 w-6 rounded-full bg-stone-50" />
-          <span className="absolute -right-3 -top-3 h-6 w-6 rounded-full bg-stone-50" />
+          <span className="absolute -left-3 -top-3 h-6 w-6 rounded-full bg-ivory" />
+          <span className="absolute -right-3 -top-3 h-6 w-6 rounded-full bg-ivory" />
         </div>
         <div className="grid grid-cols-2 gap-4 p-5 text-sm">
           <div><div className="text-xs text-stone-500">{t("bookingId")}</div><div className="font-mono font-bold">{bk.id}</div></div>

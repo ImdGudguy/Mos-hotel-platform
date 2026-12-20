@@ -5,7 +5,7 @@ import { AMENITIES, CITIES } from "@/lib/data";
 import { addDays, diffDays, fmtDate, hotelAvailable, priceStay, pts, rangeLeft } from "@/lib/engine";
 import { go, qs, type Route } from "@/lib/router";
 import type { Hotel, State } from "@/lib/types";
-import { Badge, Button, Card, cx, HotelArt, Notice, PageTitle } from "@/components/ui";
+import { Badge, Button, Card, cx, HotelArt, Notice, PageTitle, Verified } from "@/components/ui";
 import { SearchForm } from "./Home";
 import { CityScene, Ico, RoomScene } from "@/components/art";
 
@@ -27,6 +27,7 @@ function CompareToggle({ id }: { id: string }) {
       size="sm"
       variant={on ? "ghost" : "secondary"}
       disabled={full}
+      className="whitespace-nowrap"
       onClick={() => act((d) => void (d.compare = on ? d.compare.filter((x) => x !== id) : [...d.compare, id]))}
       title={full ? "Maximum 3 hotels" : undefined}
     >
@@ -48,11 +49,12 @@ export function Search({ route }: { route: Route }) {
   return (
     <div>
       <div className="relative -mx-4 mb-6 overflow-hidden sm:mx-0 sm:rounded-3xl">
-        <div className="absolute inset-0"><CityScene cityId={p.city} align="bottom" /></div>
-        <div className="absolute inset-0 bg-gradient-to-b from-black/50 to-black/20" />
-        <div className="relative px-4 pb-4 pt-8 sm:px-6 sm:pt-10">
-          <h2 className="mb-4 text-3xl font-extrabold tracking-tight text-white drop-shadow sm:text-4xl">{b(city.name)}</h2>
-          <div className="rounded-2xl bg-white p-4 shadow-[var(--shadow-lift)]">
+        <div className="absolute inset-0"><CityScene cityId={p.city} /></div>
+        <div className="absolute inset-0 bg-gradient-to-b from-[#1c060c]/70 to-[#1c060c]/25" />
+        <div className="relative px-4 pb-5 pt-10 sm:px-8 sm:pb-8 sm:pt-16">
+          <span className="eyebrow !text-gold-200">{t("hotels")}</span>
+          <h2 className="mb-5 mt-1 text-5xl text-ivory drop-shadow sm:text-6xl">{b(city.name)}</h2>
+          <div className="rounded-3xl bg-white p-5 ring-1 ring-gold-200/70 shadow-[var(--shadow-lift)]">
             <SearchForm key={route.q.toString()} initial={{ city: p.city, in: p.checkIn, out: p.checkOut, g: String(p.guests) }} />
           </div>
         </div>
@@ -71,18 +73,19 @@ export function Search({ route }: { route: Route }) {
               <div className="flex flex-col sm:flex-row">
                 <button onClick={() => go(`/hotel/${h.id}` + qstr)} className="relative h-44 shrink-0 sm:h-auto sm:w-72" aria-label={b(h.name)}>
                   <HotelArt hotel={h} className="absolute inset-0" />
-                  <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-brand-800 shadow-sm backdrop-blur">{t(h.category)}</span>
-                  {ok && left <= 2 && <span className="absolute bottom-3 left-3 rounded-full bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">{left} {t(left === 1 ? "roomLeft" : "roomsLeft")}</span>}
+                  <span className="absolute left-3 top-3"><Verified light /></span>
+                  <span className="absolute right-3 top-3 rounded-full bg-brand-800/80 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-gold-200 backdrop-blur">{t(h.category)}</span>
+                  {ok && left <= 2 && <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-brand-800 shadow-sm">{left} {t(left === 1 ? "roomLeft" : "roomsLeft")}</span>}
                 </button>
                 <div className="flex flex-1 flex-col gap-4 p-4 sm:flex-row sm:items-stretch sm:justify-between sm:p-5">
                   <div className="min-w-0">
-                    <h3 className="text-xl font-bold tracking-tight">{b(h.name)}</h3>
+                    <h3 className="font-display text-2xl text-brand-800">{b(h.name)}</h3>
                     <p className="mt-0.5 flex items-center gap-1 text-sm text-stone-600">
-                      <Ico name="pin" className="h-4 w-4 text-brand-600" /> {b(h.area)} · {h.distanceKm} {t("fromLandmark")} {b(h.landmark)}
+                      <Ico name="pin" className="h-4 w-4 text-gold-500" /> {b(h.area)} · {h.distanceKm} {t("fromLandmark")} {b(h.landmark)}
                     </p>
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {h.amenities.slice(0, 5).map((a) => (
-                        <span key={a} className="inline-flex items-center gap-1 rounded-full bg-stone-100 px-2.5 py-1 text-xs font-medium text-stone-700">
+                        <span key={a} className="inline-flex items-center gap-1 rounded-full bg-ivory px-2.5 py-1 text-xs text-stone-700 ring-1 ring-stone-200/70">
                           <Ico name={a} className="h-3.5 w-3.5" /> {b(AMENITIES[a])}
                         </span>
                       ))}
@@ -97,7 +100,7 @@ export function Search({ route }: { route: Route }) {
                   </div>
                   <div className="flex items-end justify-between gap-3 border-t border-stone-100 pt-3 sm:flex-col sm:items-end sm:border-0 sm:pt-0">
                     <div className="sm:text-right">
-                      <div className="text-3xl font-extrabold tracking-tight text-brand-700 tabular-nums">{pts(price.points)}</div>
+                      <div className="font-display text-4xl text-brand-800 tabular-nums">{pts(price.points)}</div>
                       <div className="text-xs text-stone-500">{t("points")} {t("forStay")}</div>
                     </div>
                     <div className="flex flex-col items-end gap-2">
@@ -128,7 +131,7 @@ export function HotelDetail({ route }: { route: Route }) {
       <button onClick={() => go("/search" + qs({ city: h.cityId, in: p.checkIn, out: p.checkOut, g: p.guests }))} className="text-sm font-semibold text-brand-700">
         ← {t("back")}
       </button>
-      <div className="grid h-60 grid-cols-3 grid-rows-2 gap-2 overflow-hidden rounded-3xl sm:h-96">
+      <div className="-mx-4 grid h-64 grid-cols-3 grid-rows-2 gap-2 overflow-hidden sm:mx-0 sm:h-[26rem] sm:rounded-[28px]">
         <div className="col-span-3 row-span-2 sm:col-span-2"><HotelArt hotel={h} className="h-full" /></div>
         <div className="hidden sm:block"><CityScene cityId={h.cityId} title={city.name.en} /></div>
         <div className="hidden sm:block"><RoomScene seed={Number(h.id.replace(/\D/g, "")) + 2} premium={h.category !== "budget"} view={h.cityId} /></div>
@@ -136,10 +139,11 @@ export function HotelDetail({ route }: { route: Route }) {
       <div className="overflow-hidden rounded-2xl border border-stone-200/80 bg-white shadow-[var(--shadow-card)]">
         <div className="p-5">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-bold">{b(h.name)}</h1>
+            <h1 className="text-4xl text-brand-800 sm:text-5xl">{b(h.name)}</h1>
             <Badge tone="brand">{t(h.category)}</Badge>
+            <Verified />
           </div>
-          <p className="text-sm text-stone-600">{b(h.area)}, {b(city.name)} · {h.distanceKm} {t("fromLandmark")} {b(h.landmark)}</p>
+          <p className="mt-1 text-sm text-stone-600">{b(h.area)}, {b(city.name)} · {h.distanceKm} {t("fromLandmark")} {b(h.landmark)}</p>
           <p className="mt-3 text-stone-700">{b(h.description)}</p>
           <div className="mt-3 flex gap-2">
             <a className="text-sm font-semibold text-brand-700 underline" href={`https://www.google.com/maps/search/${encodeURIComponent(h.area.en + ", " + city.name.en)}`} target="_blank" rel="noreferrer">
@@ -152,7 +156,7 @@ export function HotelDetail({ route }: { route: Route }) {
       {!isMember && <Notice>{t("membersOnly")} <button className="font-bold underline" onClick={() => go("/plans")}>{t("joinNow")}</button></Notice>}
 
       <section>
-        <h2 className="mb-1 text-lg font-bold">{t("rooms")}</h2>
+        <h2 className="mb-1 text-3xl text-brand-800">{t("rooms")}</h2>
         <p className="mb-3 text-sm text-stone-600">{fmtDate(p.checkIn, s.lang)} → {fmtDate(p.checkOut, s.lang)} · {nights} {nights > 1 ? t("nights") : t("night")} · {p.guests} {t("guests")}</p>
         <div className="grid gap-3 md:grid-cols-2">
           {h.rooms.map((r) => {
@@ -168,7 +172,7 @@ export function HotelDetail({ route }: { route: Route }) {
                     {r.allowsExtraGuest && <div className="text-xs text-stone-600">{t("extraGuestAllowed")}</div>}
                   </div>
                   <div className="text-right">
-                    <div className="text-xl font-extrabold text-brand-700 tabular-nums">{pts(price.points)}</div>
+                    <div className="font-display text-3xl text-brand-800 tabular-nums">{pts(price.points)}</div>
                     <div className="text-xs text-stone-500">{t("points")} {t("forStay")}</div>
                     {price.cash > 0 && <div className="text-xs font-semibold text-stone-700">+ ₹{price.cash.toLocaleString("en-IN")} {t("extraGuestCharge")}</div>}
                   </div>
@@ -193,13 +197,13 @@ export function HotelDetail({ route }: { route: Route }) {
 
       <section className="grid gap-4 md:grid-cols-2">
         <Card className="p-4">
-          <h2 className="mb-2 font-bold">{t("amenities")}</h2>
+          <h2 className="mb-4 text-2xl text-brand-800">{t("amenities")}</h2>
           <ul className="grid grid-cols-2 gap-2.5 text-sm text-stone-700">
-            {h.amenities.map((a) => <li key={a} className="flex items-center gap-2"><span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-50 text-brand-700"><Ico name={a} className="h-4 w-4" /></span>{b(AMENITIES[a])}</li>)}
+            {h.amenities.map((a) => <li key={a} className="flex items-center gap-2"><span className="grid h-9 w-9 place-items-center rounded-full bg-gold-100 text-brand-700 ring-1 ring-gold-200"><Ico name={a} className="h-4 w-4" /></span>{b(AMENITIES[a])}</li>)}
           </ul>
         </Card>
         <Card className="p-4">
-          <h2 className="mb-2 font-bold">{t("policies")}</h2>
+          <h2 className="mb-4 text-2xl text-brand-800">{t("policies")}</h2>
           <ul className="space-y-1 text-sm text-stone-700">
             <li>{t("checkInTime")}: {h.checkIn}</li>
             <li>{t("checkOutTime")}: {h.checkOut}</li>

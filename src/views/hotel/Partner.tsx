@@ -27,7 +27,7 @@ function HotelHeader() {
   return (
     <div className="relative -mx-4 mb-6 overflow-hidden sm:mx-0 sm:rounded-3xl">
       <HotelArt hotel={h} className="absolute inset-0" />
-      <div className="absolute inset-0 bg-gradient-to-r from-stone-950/90 via-stone-900/70 to-stone-900/30" />
+      <div className="absolute inset-0 bg-gradient-to-r from-[#1c060c]/92 via-[#2a0a12]/70 to-[#2a0a12]/30" />
       <div className="relative p-5 text-white sm:p-7">
         <label className="block max-w-xs">
           <span className="mb-1 block text-xs font-semibold text-white/70">{t("hp_hotel")}</span>
@@ -42,7 +42,7 @@ function HotelHeader() {
             { n: String(arrivals), l: t("hp_arrivals"), icon: "bed", hot: false },
             { n: inr(due), l: t("hp_due"), icon: "card", hot: false },
           ].map((x) => (
-            <div key={x.l} className={cx("rounded-2xl p-3 backdrop-blur", x.hot ? "bg-amber-400/25 ring-1 ring-amber-300/50" : "bg-white/10")}>
+            <div key={x.l} className={cx("rounded-2xl p-3 backdrop-blur", x.hot ? "bg-gold-400/25 ring-1 ring-gold-300/60" : "bg-white/10")}>
               <Ico name={x.icon} className="h-4 w-4 text-white/80" />
               <div className="mt-1 text-xl font-extrabold tabular-nums sm:text-2xl">{x.n}</div>
               <div className="line-clamp-2 text-[11px] leading-tight text-white/75">{x.l}</div>

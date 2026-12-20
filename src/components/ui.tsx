@@ -1,26 +1,27 @@
 "use client";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import type { BookingStatus, Hotel } from "@/lib/types";
 import { useStore } from "@/lib/store";
 import { CityScene, RoomScene } from "./art";
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
-type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "ghost" | "danger" | "success"; size?: "sm" | "md" };
+type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "ghost" | "danger" | "success" | "gold"; size?: "sm" | "md" };
 export function Button({ variant = "primary", size = "md", className, ...p }: BtnProps) {
   const v = {
-    primary: "bg-gradient-to-b from-brand-500 to-brand-600 text-white shadow-sm shadow-brand-700/30 hover:from-brand-600 hover:to-brand-700 disabled:from-stone-300 disabled:to-stone-300 disabled:shadow-none",
-    secondary: "bg-white text-stone-800 border border-stone-300 hover:bg-stone-100 disabled:text-stone-400",
+    primary: "bg-brand-700 text-ivory shadow-[0_8px_20px_-10px_rgb(71_17_29/0.7)] hover:bg-brand-800 disabled:bg-stone-300 disabled:text-white disabled:shadow-none",
+    secondary: "bg-white text-brand-800 border border-gold-300 hover:bg-gold-100/60 disabled:text-stone-400",
     ghost: "text-brand-700 hover:bg-brand-50",
+    gold: "bg-gradient-to-b from-gold-300 to-gold-400 text-brand-800 shadow-[0_8px_20px_-10px_rgb(169_130_63/0.8)] hover:from-gold-200 hover:to-gold-300",
     danger: "bg-white text-rose-700 border border-rose-300 hover:bg-rose-50",
     success: "bg-emerald-600 text-white hover:bg-emerald-700",
   }[variant];
-  const s = size === "sm" ? "px-3 py-1.5 text-sm" : "px-4 py-2.5 text-sm";
-  return <button {...p} className={cx("inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed", v, s, className)} />;
+  const s = size === "sm" ? "px-3.5 py-1.5 text-sm" : "px-5 py-2.5 text-sm tracking-wide";
+  return <button {...p} className={cx("inline-flex items-center justify-center gap-2 rounded-full font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed", v, s, className)} />;
 }
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx("rounded-2xl border border-stone-200/80 bg-white shadow-[var(--shadow-card)]", className)}>{children}</div>;
+  return <div className={cx("rounded-2xl bg-white ring-1 ring-stone-900/[0.04] shadow-[var(--shadow-card)]", className)}>{children}</div>;
 }
 
 export function Badge({ children, tone = "stone" }: { children: ReactNode; tone?: "stone" | "amber" | "emerald" | "rose" | "sky" | "brand" | "violet" }) {
@@ -30,7 +31,7 @@ export function Badge({ children, tone = "stone" }: { children: ReactNode; tone?
     emerald: "bg-emerald-100 text-emerald-800",
     rose: "bg-rose-100 text-rose-800",
     sky: "bg-sky-100 text-sky-800",
-    brand: "bg-brand-100 text-brand-800",
+    brand: "bg-gold-100 text-brand-800 ring-1 ring-gold-200",
     violet: "bg-violet-100 text-violet-800",
   }[tone];
   return <span className={cx("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap", t)}>{children}</span>;
@@ -56,7 +57,7 @@ export function Stat({ label, value, sub, tone }: { label: string; value: ReactN
   return (
     <Card className="p-4">
       <div className="text-xs font-medium text-stone-500">{label}</div>
-      <div className={cx("mt-1 text-2xl font-bold tabular-nums", tone === "brand" && "text-brand-700", tone === "amber" && "text-amber-700", tone === "rose" && "text-rose-700")}>{value}</div>
+      <div className={cx("mt-1 text-2xl font-semibold tabular-nums", tone === "brand" && "text-brand-700", tone === "amber" && "text-amber-700", tone === "rose" && "text-rose-700")}>{value}</div>
       {sub && <div className="mt-1 text-xs text-stone-500">{sub}</div>}
     </Card>
   );
@@ -65,21 +66,21 @@ export function Stat({ label, value, sub, tone }: { label: string; value: ReactN
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-xs font-semibold text-stone-600">{label}</span>
+      <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-stone-500">{label}</span>
       {children}
       {hint && <span className="mt-1 block text-xs text-stone-500">{hint}</span>}
     </label>
   );
 }
 
-export const inputCls = "w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200";
+export const inputCls = "w-full rounded-xl border border-stone-200 bg-ivory/60 px-3.5 py-2.5 text-[15px] text-stone-900 transition focus:border-gold-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-gold-100";
 
 export function PageTitle({ title, sub, right }: { title: ReactNode; sub?: ReactNode; right?: ReactNode }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-7 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-stone-900">{title}</h1>
-        {sub && <p className="mt-1 text-sm text-stone-600">{sub}</p>}
+        <h1 className="text-4xl text-brand-800 sm:text-[2.75rem]">{title}</h1>
+        {sub && <p className="mt-2 text-sm text-stone-600">{sub}</p>}
       </div>
       {right}
     </div>
@@ -175,5 +176,39 @@ export function Table({ head, rows, empty, stack }: { head: ReactNode[]; rows: R
         </table>
       </div>
     </>
+  );
+}
+
+// Fades content up the first time it scrolls into view.
+export function Reveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === "undefined") return el.classList.add("in");
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.isIntersecting && (el.classList.add("in"), io.disconnect())),
+      { rootMargin: "0px 0px -8% 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <div ref={ref} className={cx("reveal", className)} style={{ animationDelay: `${delay}ms` }}>
+      {children}
+    </div>
+  );
+}
+
+export function Verified({ light }: { light?: boolean }) {
+  const { s } = useStore();
+  return (
+    <span className={cx("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold", light ? "bg-white/90 text-brand-800 backdrop-blur" : "bg-gold-100 text-brand-800 ring-1 ring-gold-200")}>
+      <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 text-gold-500" fill="currentColor" aria-hidden>
+        <path d="M12 2l2.4 2.1 3.2-.3.9 3.1 2.8 1.6-1.1 3 1.1 3-2.8 1.6-.9 3.1-3.2-.3L12 22l-2.4-2.1-3.2.3-.9-3.1-2.8-1.6 1.1-3-1.1-3 2.8-1.6.9-3.1 3.2.3z" />
+        <path d="M8.5 12.2l2.3 2.3 4.7-4.8" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      {s.lang === "hi" ? "MOS द्वारा सत्यापित" : "Verified by MOS"}
+    </span>
   );
 }

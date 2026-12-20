@@ -40,9 +40,9 @@ export function Dashboard() {
   });
   const maxWeek = Math.max(1, ...weeks.map((w) => w.total));
   const groups: { k: string; label: string; c: string; st: BookingStatus[] }[] = [
-    { k: "p", label: "Awaiting hotel", c: "#f59e0b", st: ["pending"] },
+    { k: "p", label: "Awaiting hotel", c: "#c9a25a", st: ["pending"] },
     { k: "c", label: "Confirmed / in-house", c: "#10b981", st: ["confirmed", "checked_in"] },
-    { k: "d", label: "Completed", c: "#c2410c", st: ["completed"] },
+    { k: "d", label: "Completed", c: "#74202f", st: ["completed"] },
     { k: "x", label: "Cancelled / no-show", c: "#a8a29e", st: ["cancelled", "rejected", "auto_cancelled", "no_show", "hotel_failure"] },
   ];
   const totalB = Math.max(1, s.bookings.length);
@@ -81,7 +81,7 @@ export function Dashboard() {
             {weeks.map((w) => (
               <div key={w.start} className="flex h-full flex-1 flex-col items-center justify-end gap-1.5">
                 <span className="text-[11px] font-semibold tabular-nums text-stone-600">{w.total ? `₹${Math.round(w.total / 1000)}k` : ""}</span>
-                <div className="w-full max-w-11 rounded-t-xl bg-gradient-to-t from-brand-600 to-amber-400" style={{ height: `${(w.total / maxWeek) * 100}%`, minHeight: w.total ? 4 : 0 }} />
+                <div className="w-full max-w-11 rounded-t-xl bg-gradient-to-t from-brand-700 to-gold-400" style={{ height: `${(w.total / maxWeek) * 100}%`, minHeight: w.total ? 4 : 0 }} />
                 <span className="text-[11px] text-stone-500">{fmtDate(w.start).split(" ").slice(0, 2).join(" ")}</span>
               </div>
             ))}
@@ -111,7 +111,7 @@ export function Dashboard() {
             <div key={c.id} className="flex items-center gap-3 text-sm">
               <span className="w-24 shrink-0 font-medium">{c.name.en}</span>
               <div className="h-6 flex-1 overflow-hidden rounded-lg bg-stone-100">
-                <div className="h-6 rounded-lg bg-gradient-to-r from-brand-600 to-amber-400" style={{ width: `${(n / max) * 100}%` }} />
+                <div className="h-6 rounded-lg bg-gradient-to-r from-brand-700 to-gold-400" style={{ width: `${(n / max) * 100}%` }} />
               </div>
               <span className="w-8 text-right font-semibold tabular-nums">{n}</span>
             </div>

@@ -403,7 +403,7 @@ const ICON_PATHS: Record<string, string> = {
 
 export function Ico({ name, className }: { name: string; className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" className={cx("h-5 w-5", className)} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <svg viewBox="0 0 24 24" className={cx("h-5 w-5", className)} fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d={ICON_PATHS[name] ?? ICON_PATHS.check} />
     </svg>
   );

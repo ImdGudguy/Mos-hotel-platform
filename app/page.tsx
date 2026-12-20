@@ -55,7 +55,11 @@ function App() {
     [view, active] = m[p1 ?? ""] ?? [<Dashboard key="d" />, "admin"];
   }
 
-  return <Shell active={active}>{view}</Shell>;
+  return (
+    <Shell active={active}>
+      <div key={route.path.join("/")} className="page-in">{view}</div>
+    </Shell>
+  );
 }
 
 export default function Page() {

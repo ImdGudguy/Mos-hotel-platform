@@ -31,14 +31,14 @@ export function Plans() {
       />
       <div className="grid gap-4 md:grid-cols-2">
         {cards.map((c) => (
-          <Card key={c.p} className={cx("flex flex-col overflow-hidden p-0", c.p !== "topup" && "ring-2 ring-brand-300")}>
-            <div className={cx("flex justify-center px-6 pb-2 pt-6", c.p !== "topup" ? "bg-gradient-to-br from-brand-50 to-amber-50" : "bg-stone-50")}>
+          <Card key={c.p} className={cx("flex flex-col overflow-hidden p-0", c.p !== "topup" && "ring-1 ring-gold-300")}>
+            <div className={cx("flex justify-center px-6 pb-2 pt-6", c.p !== "topup" ? "bg-[radial-gradient(120%_120%_at_50%_0%,#f6ecd6_0%,#faf6ef_70%)]" : "bg-ivory")}>
               {c.p !== "topup" ? (
                 <MemberCard sample={!active} className="max-w-[260px]" />
               ) : (
-                <div className="grid aspect-[1.6/1] w-full max-w-[260px] place-items-center rounded-2xl border-2 border-dashed border-brand-300 bg-white text-center">
+                <div className="grid aspect-[1.6/1] w-full max-w-[260px] place-items-center rounded-[20px] border border-dashed border-gold-400 bg-white text-center">
                   <div>
-                    <div className="text-4xl font-extrabold text-brand-700">+{pts(c.points)}</div>
+                    <div className="font-display text-5xl text-brand-800">+{pts(c.points)}</div>
                     <div className="text-sm font-semibold text-stone-600">{t("points")}</div>
                   </div>
                 </div>
@@ -46,7 +46,7 @@ export function Plans() {
             </div>
             <div className="flex flex-1 flex-col p-6">
             <div className="text-sm font-semibold uppercase tracking-wide text-brand-700">{c.title}</div>
-            <div className="mt-2 text-3xl font-extrabold">{inr(c.price)} <span className="text-base font-semibold text-stone-500">+ GST</span></div>
+            <div className="mt-2 font-display text-4xl text-brand-800">{inr(c.price)} <span className="text-base font-semibold text-stone-500">+ GST</span></div>
             <div className="mt-1 text-lg font-bold text-stone-800">{pts(c.points)} {t("points")}</div>
             <p className="mt-2 flex-1 text-sm text-stone-600">{c.note}</p>
             {c.p === "topup" && active && daysLeft <= rule(s, "topup_cutoff_days") && (
@@ -176,7 +176,7 @@ export function Wallet() {
                 </div>
               </div>
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-stone-100">
-                <div className={cx("h-full rounded-full", dead ? "bg-stone-300" : "bg-gradient-to-r from-brand-500 to-amber-400")} style={{ width: `${pct}%` }} />
+                <div className={cx("h-full rounded-full", dead ? "bg-stone-300" : "bg-gradient-to-r from-brand-700 to-gold-400")} style={{ width: `${pct}%` }} />
               </div>
             </Card>
           );

@@ -11,6 +11,7 @@ const ROLE_HOME: Record<Role, string> = { member: "/", hotel: "/partner", admin:
 export function Shell({ children, active }: { children: ReactNode; active: string }) {
   const { s, act, t, reset } = useStore();
   const [demoOpen, setDemoOpen] = useState(false);
+  const [policy, setPolicy] = useState<string | null>(null);
   const isMember = s.member.membership?.status === "active";
 
   const memberNav = [
@@ -96,24 +97,44 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
         </div>
       </div>
 
-      <header className="sticky top-0 z-30 border-b border-stone-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-          <button onClick={() => go(ROLE_HOME[s.role])} className="flex items-center gap-2" aria-label="MOS home">
-            <span className="grid h-9 w-9 place-items-center rounded-lg bg-brand-600 text-sm font-black tracking-tight text-white">MOS</span>
-            <span className="hidden text-sm font-semibold leading-tight text-stone-700 sm:block">
-              {s.role === "member" ? "Hotel Stays" : s.role === "hotel" ? t("hp_title") : "Admin Panel"}
+      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:py-4">
+          <button onClick={() => go(ROLE_HOME[s.role])} className="flex items-center gap-2.5" aria-label="MOS home">
+            <span className="grid h-10 w-10 place-items-center rounded-full bg-brand-800 ring-1 ring-gold-300 ring-offset-2 ring-offset-white">
+              <span className="font-display text-[13px] text-gold-200">MOS</span>
+            </span>
+            <span className="text-left leading-tight">
+              <span className="block font-display text-lg text-brand-800">MOS Stays</span>
+              <span className="hidden text-[10px] font-semibold uppercase tracking-[0.2em] text-gold-500 sm:block">
+                {s.role === "member" ? "Kashi · Ayodhya · Prayag · Lucknow" : s.role === "hotel" ? t("hp_title") : "Admin Panel"}
+              </span>
             </span>
           </button>
-          <div className="ml-auto flex items-center gap-2">
+          <nav className={cx("mx-auto hidden items-center gap-1", s.role !== "admin" && "md:flex")} aria-label="Main">
+            {nav.map((n) => (
+              <button
+                key={n.key}
+                onClick={() => go(n.to)}
+                className={cx(
+                  "relative whitespace-nowrap px-3 py-2 text-sm font-medium transition",
+                  active === n.key ? "text-brand-800" : "text-stone-600 hover:text-brand-800",
+                )}
+              >
+                {n.label}
+                {active === n.key && <span className="absolute inset-x-3 -bottom-0.5 h-[2px] rounded-full bg-gold-400" />}
+              </button>
+            ))}
+          </nav>
+          <div className="ml-auto flex items-center gap-2 md:ml-0">
             {s.role === "member" && (
-              <button onClick={() => go("/wallet")} className="rounded-full bg-brand-50 px-3 py-1.5 text-xs font-bold text-brand-800">
+              <button onClick={() => go("/wallet")} className="rounded-full bg-brand-800 px-3.5 py-1.5 text-xs font-semibold text-gold-200">
                 {isMember ? `${pts(available(s))} ${t("points")}` : t("notMember")}
               </button>
             )}
             {s.role !== "admin" && (
               <button
                 onClick={() => act((d) => void (d.lang = d.lang === "en" ? "hi" : "en"))}
-                className="rounded-full border border-stone-300 px-3 py-1.5 text-xs font-bold"
+                className="rounded-full border border-gold-300 px-3 py-1.5 text-xs font-semibold text-brand-800"
                 aria-label="Switch language"
               >
                 {s.lang === "en" ? "हिंदी" : "English"}
@@ -121,13 +142,14 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
             )}
           </div>
         </div>
-        <div className={cx("relative", s.role !== "admin" && "hidden sm:block")}>
-          <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-2 pb-2 [scrollbar-width:none]" aria-label="Main">
+        {/* tablet row (member/hotel) and admin's scrolling row */}
+        <div className={cx("relative", s.role !== "admin" ? "hidden sm:block md:hidden" : "")}>
+          <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-2 pb-2 [scrollbar-width:none]" aria-label="Sections">
             {nav.map((n) => (
               <button
                 key={n.key}
                 onClick={() => go(n.to)}
-                className={cx("whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-semibold", active === n.key ? "bg-brand-50 text-brand-800" : "text-stone-600 hover:bg-stone-100")}
+                className={cx("whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium", active === n.key ? "bg-brand-800 text-gold-100" : "text-stone-600 hover:bg-gold-100/60")}
               >
                 {n.label}
               </button>
@@ -135,34 +157,86 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
           </nav>
           <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white sm:hidden" aria-hidden />
         </div>
+        <div className="gold-rule" />
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-5 sm:py-6">{children}</main>
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:py-10">{children}</main>
 
       {s.role !== "admin" && (
         <nav
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-stone-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-gold-200/70 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
           aria-label="Main"
         >
           <div className="flex">
-            {(s.role === "member" ? memberTabs : hotelTabs).map((n) => (
-              <button
-                key={n.key}
-                onClick={() => go(n.to)}
-                className={cx("relative flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-semibold", n.keys.includes(active) ? "text-brand-700" : "text-stone-500")}
-              >
-                <Icon name={n.icon} />
-                <span className="max-w-full truncate px-1">{n.label}</span>
-                {n.badge ? <span className="absolute right-1/4 top-1 rounded-full bg-brand-600 px-1.5 text-[10px] text-white">{n.badge}</span> : null}
-              </button>
-            ))}
+            {(s.role === "member" ? memberTabs : hotelTabs).map((n) => {
+              const on = n.keys.includes(active);
+              return (
+                <button
+                  key={n.key}
+                  onClick={() => go(n.to)}
+                  className={cx("relative flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium", on ? "text-brand-800" : "text-stone-500")}
+                >
+                  {on && <span className="absolute top-0 h-[2px] w-8 rounded-full bg-gold-400" />}
+                  <Icon name={n.icon} />
+                  <span className="max-w-full truncate px-1">{n.label}</span>
+                  {n.badge ? <span className="absolute right-1/4 top-1 rounded-full bg-brand-700 px-1.5 text-[10px] text-white">{n.badge}</span> : null}
+                </button>
+              );
+            })}
           </div>
         </nav>
       )}
 
-      <footer className={cx("mx-auto max-w-6xl px-4 pt-4 text-xs text-stone-500", s.role !== "admin" ? "pb-24 sm:pb-10" : "pb-10")}>
-        MOS · Varanasi · Ayodhya · Prayagraj · Lucknow · Prototype v0.1 for requirement v1.3
-      </footer>
+      {s.role === "admin" ? (
+        <footer className="mx-auto max-w-6xl px-4 pb-10 pt-4 text-xs text-stone-500">MOS Admin Panel · Prototype v0.2 for requirement v1.3</footer>
+      ) : (
+        <footer className="mt-10 bg-brand-800 text-brand-100">
+          <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 pb-28 sm:grid-cols-2 sm:pb-12 lg:grid-cols-4">
+            <div>
+              <div className="font-display text-2xl text-gold-200">MOS Stays</div>
+              <p className="mt-2 text-sm text-brand-100/75">{s.lang === "hi" ? "वाराणसी, अयोध्या, प्रयागराज और लखनऊ में सदस्यता आधारित होटल ठहराव।" : "Membership hotel stays in Varanasi, Ayodhya, Prayagraj and Lucknow."}</p>
+            </div>
+            <div>
+              <div className="eyebrow !text-gold-300">{s.lang === "hi" ? "मदद" : "Help"}</div>
+              <ul className="mt-3 space-y-2 text-sm">
+                <li>{s.lang === "hi" ? "WhatsApp सहायता (नंबर लॉन्च पर)" : "WhatsApp support (number at launch)"}</li>
+                <li>{s.lang === "hi" ? "हिंदी और अंग्रेज़ी में सहायता" : "Support in Hindi and English"}</li>
+                <li><button className="underline-offset-4 hover:underline" onClick={() => go("/bookings")}>{t("myBookings")}</button></li>
+              </ul>
+            </div>
+            <div>
+              <div className="eyebrow !text-gold-300">{s.lang === "hi" ? "नीतियां" : "Policies"}</div>
+              <ul className="mt-3 space-y-2 text-sm">
+                {(s.lang === "hi"
+                  ? ["सदस्यता की शर्तें", "कैंसलेशन और रिफंड", "प्राइवेसी नीति", "शिकायत अधिकारी"]
+                  : ["Membership terms", "Cancellation and refunds", "Privacy policy", "Grievance officer"]
+                ).map((x) => (
+                  <li key={x}><button className="underline-offset-4 hover:underline" onClick={() => setPolicy(x)}>{x}</button></li>
+                ))}
+              </ul>
+            </div>
+            <div>
+              <div className="eyebrow !text-gold-300">{s.lang === "hi" ? "भरोसा" : "Trust"}</div>
+              <ul className="mt-3 space-y-2 text-sm">
+                <li>{s.lang === "hi" ? "हर भुगतान पर GST इनवॉइस" : "GST invoice on every payment"}</li>
+                <li>{s.lang === "hi" ? "सुरक्षित भुगतान: UPI, कार्ड, नेट बैंकिंग" : "Secure payments: UPI, cards, net banking"}</li>
+                <li>{s.lang === "hi" ? "MOS टीम द्वारा जांचे गए होटल" : "Hotels checked by the MOS team"}</li>
+              </ul>
+            </div>
+          </div>
+          <div className="border-t border-white/10">
+            <div className="mx-auto max-w-6xl px-4 py-4 text-xs text-brand-100/60">© MOS · Prototype v0.2 for requirement v1.3 · {t("illustrative")}</div>
+          </div>
+        </footer>
+      )}
+
+      <Modal open={!!policy} onClose={() => setPolicy(null)} title={policy ?? ""}>
+        <p className="text-sm text-stone-700">
+          {s.lang === "hi"
+            ? "यह नीति अभी ड्राफ्ट है और लॉन्च से पहले MOS और कानूनी सलाहकार द्वारा मंज़ूर की जाएगी।"
+            : "This policy is a draft. MOS and its legal and tax advisers will approve the final text before launch."}
+        </p>
+      </Modal>
 
       <Modal open={demoOpen} onClose={() => setDemoOpen(false)} title="Demo controls">
         <p className="mb-4 text-sm text-stone-600">
