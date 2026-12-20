@@ -1,0 +1,255 @@
+"use client";
+import type { ReactNode } from "react";
+import { useStore } from "@/lib/store";
+import { AMENITIES, CITIES } from "@/lib/data";
+import { addDays, diffDays, fmtDate, hotelAvailable, priceStay, pts, rangeLeft } from "@/lib/engine";
+import { go, qs, type Route } from "@/lib/router";
+import type { Hotel, State } from "@/lib/types";
+import { Badge, Button, Card, HotelArt, Notice, PageTitle } from "@/components/ui";
+import { SearchForm } from "./Home";
+
+const hueOf = (h: Hotel) => CITIES.find((c) => c.id === h.cityId)!.hue;
+
+function readSearch(s: State, q: URLSearchParams) {
+  const checkIn = q.get("in") ?? addDays(s.today, 3);
+  let checkOut = q.get("out") ?? addDays(checkIn, 1);
+  if (checkOut <= checkIn) checkOut = addDays(checkIn, 1);
+  return { city: q.get("city") ?? "varanasi", checkIn, checkOut, guests: Number(q.get("g") ?? 2) };
+}
+
+function CompareToggle({ id }: { id: string }) {
+  const { s, act, t } = useStore();
+  const on = s.compare.includes(id);
+  const full = !on && s.compare.length >= 3;
+  return (
+    <Button
+      size="sm"
+      variant={on ? "ghost" : "secondary"}
+      disabled={full}
+      onClick={() => act((d) => void (d.compare = on ? d.compare.filter((x) => x !== id) : [...d.compare, id]))}
+      title={full ? "Maximum 3 hotels" : undefined}
+    >
+      {on ? `✓ ${t("inCompare")}` : `+ ${t("addCompare")}`}
+    </Button>
+  );
+}
+
+export function Search({ route }: { route: Route }) {
+  const { s, t, b } = useStore();
+  const p = readSearch(s, route.q);
+  const nights = diffDays(p.checkIn, p.checkOut);
+  const price = priceStay(s, nights, Math.min(p.guests, 2), 2);
+  const city = CITIES.find((c) => c.id === p.city)!;
+  const list = s.hotels.filter((h) => h.cityId === p.city && h.status === "active");
+  const withAvail = list.map((h) => ({ h, ok: hotelAvailable(s, h, p.checkIn, p.checkOut, p.guests) })).sort((a, b) => Number(b.ok) - Number(a.ok));
+  const qstr = qs({ in: p.checkIn, out: p.checkOut, g: p.guests });
+
+  return (
+    <div>
+      <Card className="mb-6 p-4">
+        <SearchForm key={route.q.toString()} initial={{ city: p.city, in: p.checkIn, out: p.checkOut, g: String(p.guests) }} />
+      </Card>
+      <PageTitle
+        title={`${t("resultsIn")} ${b(city.name)}`}
+        sub={`${fmtDate(p.checkIn, s.lang)} → ${fmtDate(p.checkOut, s.lang)} · ${nights} ${nights > 1 ? t("nights") : t("night")} · ${p.guests} ${t("guests")}`}
+        right={s.compare.length > 0 && <Button variant="secondary" onClick={() => go("/compare" + qstr)}>{t("compareN")} ({s.compare.length})</Button>}
+      />
+      {withAvail.every((x) => !x.ok) && <Notice>{t("noResults")}</Notice>}
+      <div className="mt-4 grid gap-4">
+        {withAvail.map(({ h, ok }) => {
+          const left = Math.max(...h.rooms.map((r) => rangeLeft(s, h.id, r.id, p.checkIn, p.checkOut)));
+          return (
+            <Card key={h.id} className={ok ? "overflow-hidden" : "overflow-hidden opacity-60"}>
+              <div className="flex flex-col sm:flex-row">
+                <HotelArt hotel={h} hue={hueOf(h)} className="h-36 sm:h-auto sm:w-56" />
+                <div className="flex flex-1 flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="text-lg font-bold">{b(h.name)}</h3>
+                      <Badge tone="brand">{t(h.category)}</Badge>
+                    </div>
+                    <p className="text-sm text-stone-600">
+                      {b(h.area)} · {h.distanceKm} {t("fromLandmark")} {b(h.landmark)}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {h.amenities.slice(0, 4).map((a) => (
+                        <span key={a} className="rounded bg-stone-100 px-2 py-0.5 text-xs text-stone-700">{b(AMENITIES[a])}</span>
+                      ))}
+                    </div>
+                    <div className="mt-2 text-sm">
+                      {ok ? (
+                        <span className="font-semibold text-emerald-700">{t("available")} · {left} {t("roomsLeft")}</span>
+                      ) : (
+                        <span className="font-semibold text-rose-700">{t("soldOut")}</span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-start gap-2 sm:items-end">
+                    <div className="sm:text-right">
+                      <div className="text-2xl font-extrabold text-brand-700 tabular-nums">{pts(price.points)}</div>
+                      <div className="text-xs text-stone-500">{t("points")} {t("forStay")}</div>
+                    </div>
+                    <div className="flex gap-2">
+                      <CompareToggle id={h.id} />
+                      <Button size="sm" onClick={() => go(`/hotel/${h.id}` + qstr)}>{t("viewHotel")}</Button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </Card>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function HotelDetail({ route }: { route: Route }) {
+  const { s, t, b } = useStore();
+  const h = s.hotels.find((x) => x.id === route.path[1]);
+  if (!h) return <Notice tone="rose">Hotel not found.</Notice>;
+  const p = readSearch(s, route.q);
+  const nights = diffDays(p.checkIn, p.checkOut);
+  const isMember = s.member.membership?.status === "active";
+  const city = CITIES.find((c) => c.id === h.cityId)!;
+  return (
+    <div className="space-y-6">
+      <button onClick={() => go("/search" + qs({ city: h.cityId, in: p.checkIn, out: p.checkOut, g: p.guests }))} className="text-sm font-semibold text-brand-700">
+        ← {t("back")}
+      </button>
+      <div className="overflow-hidden rounded-2xl border border-stone-200 bg-white">
+        <HotelArt hotel={h} hue={city.hue} className="h-48 md:h-64" />
+        <div className="p-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-bold">{b(h.name)}</h1>
+            <Badge tone="brand">{t(h.category)}</Badge>
+          </div>
+          <p className="text-sm text-stone-600">{b(h.area)}, {b(city.name)} · {h.distanceKm} {t("fromLandmark")} {b(h.landmark)}</p>
+          <p className="mt-3 text-stone-700">{b(h.description)}</p>
+          <div className="mt-3 flex gap-2">
+            <a className="text-sm font-semibold text-brand-700 underline" href={`https://www.google.com/maps/search/${encodeURIComponent(h.area.en + ", " + city.name.en)}`} target="_blank" rel="noreferrer">
+              Map ↗
+            </a>
+          </div>
+        </div>
+      </div>
+
+      {!isMember && <Notice>{t("membersOnly")} <button className="font-bold underline" onClick={() => go("/plans")}>{t("joinNow")}</button></Notice>}
+
+      <section>
+        <h2 className="mb-1 text-lg font-bold">{t("rooms")}</h2>
+        <p className="mb-3 text-sm text-stone-600">{fmtDate(p.checkIn, s.lang)} → {fmtDate(p.checkOut, s.lang)} · {nights} {nights > 1 ? t("nights") : t("night")} · {p.guests} {t("guests")}</p>
+        <div className="grid gap-3 md:grid-cols-2">
+          {h.rooms.map((r) => {
+            const left = rangeLeft(s, h.id, r.id, p.checkIn, p.checkOut);
+            const fits = r.maxGuests + (r.allowsExtraGuest ? 1 : 0) >= p.guests;
+            const price = priceStay(s, nights, p.guests, r.maxGuests);
+            return (
+              <Card key={r.id} className="p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="font-bold">{b(r.name)}</div>
+                    <div className="text-xs text-stone-600">{t("upTo")} {r.maxGuests} {t("guestsIncluded")}</div>
+                    {r.allowsExtraGuest && <div className="text-xs text-stone-600">{t("extraGuestAllowed")}</div>}
+                  </div>
+                  <div className="text-right">
+                    <div className="text-xl font-extrabold text-brand-700 tabular-nums">{pts(price.points)}</div>
+                    <div className="text-xs text-stone-500">{t("points")} {t("forStay")}</div>
+                    {price.cash > 0 && <div className="text-xs font-semibold text-stone-700">+ ₹{price.cash.toLocaleString("en-IN")} {t("extraGuestCharge")}</div>}
+                  </div>
+                </div>
+                <div className="mt-3 flex items-center justify-between">
+                  <span className={left > 0 && fits ? "text-sm font-semibold text-emerald-700" : "text-sm font-semibold text-rose-700"}>
+                    {left > 0 && fits ? `${left} ${t("roomsLeft")}` : t("soldOut")}
+                  </span>
+                  <Button
+                    size="sm"
+                    disabled={!isMember || left < 1 || !fits}
+                    onClick={() => go(`/book/${h.id}/${r.id}` + qs({ in: p.checkIn, out: p.checkOut, g: p.guests }))}
+                  >
+                    {t("bookThis")}
+                  </Button>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="grid gap-4 md:grid-cols-2">
+        <Card className="p-4">
+          <h2 className="mb-2 font-bold">{t("amenities")}</h2>
+          <ul className="grid grid-cols-2 gap-1 text-sm text-stone-700">
+            {h.amenities.map((a) => <li key={a}>✓ {b(AMENITIES[a])}</li>)}
+          </ul>
+        </Card>
+        <Card className="p-4">
+          <h2 className="mb-2 font-bold">{t("policies")}</h2>
+          <ul className="space-y-1 text-sm text-stone-700">
+            <li>{t("checkInTime")}: {h.checkIn}</li>
+            <li>{t("checkOutTime")}: {h.checkOut}</li>
+            <li>{t("idRequired")}</li>
+            <li>{t("cancelTerms")} <Badge tone="amber">{t("pendingPolicy")}</Badge></li>
+          </ul>
+        </Card>
+      </section>
+    </div>
+  );
+}
+
+export function Compare({ route }: { route: Route }) {
+  const { s, t, b, act } = useStore();
+  const p = readSearch(s, route.q);
+  const nights = diffDays(p.checkIn, p.checkOut);
+  const list = s.compare.map((id) => s.hotels.find((h) => h.id === id)!).filter(Boolean);
+  const price = priceStay(s, nights, Math.min(p.guests, 2), 2);
+  if (!list.length)
+    return (
+      <div>
+        <PageTitle title={t("compareTitle")} />
+        <Notice tone="sky">{t("compareEmpty")}</Notice>
+        <Button className="mt-4" onClick={() => go("/search")}>{t("search")}</Button>
+      </div>
+    );
+  const rows: [string, (h: Hotel) => ReactNode][] = [
+    [t("area"), (h) => b(h.area)],
+    [t("category"), (h) => t(h.category)],
+    [t("distance"), (h) => `${h.distanceKm} km · ${b(h.landmark)}`],
+    [t("pointsPerNight"), (h) => `${pts(price.perNight)} (${pts(price.points)} ${t("forStay")})`],
+    [t("available"), (h) => (hotelAvailable(s, h, p.checkIn, p.checkOut, p.guests) ? `✓ ${t("available")}` : t("soldOut"))],
+    [t("roomTypes"), (h) => h.rooms.map((r) => b(r.name)).join(", ")],
+    [t("checkInTime"), (h) => h.checkIn],
+    ...Object.keys(AMENITIES).map((a) => [b(AMENITIES[a]), (h: Hotel) => (h.amenities.includes(a) ? "✓" : "–")] as [string, (h: Hotel) => ReactNode]),
+  ];
+  return (
+    <div>
+      <PageTitle title={t("compareTitle")} sub={`${fmtDate(p.checkIn, s.lang)} → ${fmtDate(p.checkOut, s.lang)} · ${p.guests} ${t("guests")}`} />
+      <Card className="overflow-x-auto">
+        <table className="w-full text-sm" style={{ minWidth: 120 + list.length * 180 }}>
+          <thead>
+            <tr className="border-b border-stone-200">
+              <th className="w-28 p-3" />
+              {list.map((h) => (
+                <th key={h.id} className="p-3 text-left align-top">
+                  <div className="font-bold">{b(h.name)}</div>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <Button size="sm" onClick={() => go(`/hotel/${h.id}` + qs({ in: p.checkIn, out: p.checkOut, g: p.guests }))}>{t("viewHotel")}</Button>
+                    <Button size="sm" variant="ghost" onClick={() => act((d) => void (d.compare = d.compare.filter((x) => x !== h.id)))}>{t("remove")}</Button>
+                  </div>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(([label, f]) => (
+              <tr key={label} className="border-b border-stone-100 last:border-0">
+                <td className="p-3 text-xs font-semibold text-stone-500">{label}</td>
+                {list.map((h) => <td key={h.id} className="p-3">{f(h)}</td>)}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Card>
+    </div>
+  );
+}
