@@ -1,0 +1,57 @@
+# Builds the prototype and deploys it to GitHub Pages (gh-pages branch)
+# on every push to main, so the demo link always shows the latest version.
+name: Deploy demo site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: demo-site
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build static site with relative asset paths
+        run: npm run build
+        env:
+          RELATIVE_ASSETS: "1"
+          NEXT_TELEMETRY_DISABLED: "1"
+
+      - name: Prepare hostable copy
+        run: |
+          node scripts/make-preview.mjs
+          sed -i 's#href="/icon.svg#href="./icon.svg#' preview/index.html
+          touch preview/.nojekyll
+
+      - name: Publish to gh-pages branch
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./preview
+          publish_branch: gh-pages
+          force_orphan: true
+          commit_message: "Demo site from ${{ github.sha }}"
+
+      - name: Ask GitHub Pages to rebuild
+        run: |
+          curl -fsS -X POST \
+            -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/pages/builds" || echo "Pages build request not accepted; the branch push may trigger it instead"
