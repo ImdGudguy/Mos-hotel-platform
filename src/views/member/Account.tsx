@@ -36,9 +36,9 @@ export function SignIn({ route }: { route: Route }) {
     <div className="mx-auto grid max-w-5xl overflow-hidden rounded-[28px] bg-white shadow-[var(--shadow-lift)] ring-1 ring-gold-200/60 md:grid-cols-2">
       <div className="relative hidden min-h-[520px] md:block">
         <PhotoImg photo={CITY_PHOTOS.ayodhya.card} w={1000} eager fallback={<CityScene cityId="ayodhya" />} />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#1c060c]/85 via-[#1c060c]/20 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0b2012]/85 via-[#0b2012]/20 to-transparent" />
         <div className="absolute bottom-0 p-8 text-white">
-          <span className="eyebrow !text-gold-300">MOS Stays</span>
+          <span className="eyebrow !text-gold-300">MOS · My Own Space</span>
           <p className="mt-2 font-display text-3xl leading-tight">{t("cardTitle")}</p>
         </div>
       </div>

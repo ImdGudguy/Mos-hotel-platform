@@ -90,7 +90,7 @@ export function Help() {
     <div className="space-y-12">
       <div className="relative -mx-4 overflow-hidden sm:mx-0 sm:rounded-[28px]">
         <div className="absolute inset-0"><PhotoImg photo={CITY_PHOTOS.varanasi.card} w={1600} eager fallback={<CityScene cityId="varanasi" />} /></div>
-        <div className="absolute inset-0 bg-gradient-to-r from-[#1c060c]/90 via-[#2a0a12]/60 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#0b2012]/90 via-[#0f2c19]/60 to-transparent" />
         <div className="relative px-6 py-14 text-white sm:px-12 sm:py-20">
           <span className="eyebrow !text-gold-300">{t("help")}</span>
           <h1 className="mt-2 text-5xl text-ivory sm:text-6xl">{t("helpTitle")}</h1>

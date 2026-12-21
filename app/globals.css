@@ -3,23 +3,24 @@
 @theme {
   --font-display: "Cormorant Garamond", "Tiro Devanagari Hindi", Georgia, serif;
   --font-sans: "Outfit", "Mukta", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", "Nirmala UI", sans-serif;
-  --shadow-card: 0 1px 2px rgb(40 20 20 / 0.03), 0 12px 32px -18px rgb(60 25 30 / 0.22);
-  --shadow-lift: 0 2px 6px rgb(40 20 20 / 0.05), 0 24px 48px -20px rgb(71 17 29 / 0.38);
-  /* Maroon, ivory and muted gold */
-  --color-brand-50: #fbf4f1;
-  --color-brand-100: #f3e3de;
-  --color-brand-200: #e2c2b9;
-  --color-brand-300: #c9958a;
-  --color-brand-500: #8c2a3a;
-  --color-brand-600: #74202f;
-  --color-brand-700: #5e1826;
-  --color-brand-800: #47111d;
-  --color-gold-100: #f6ecd6;
-  --color-gold-200: #ead6a8;
-  --color-gold-300: #dcbd7a;
-  --color-gold-400: #c9a25a;
-  --color-gold-500: #a9823f;
-  --color-ivory: #faf6ef;
+  --shadow-card: 0 1px 2px rgb(20 30 22 / 0.03), 0 12px 32px -18px rgb(20 45 28 / 0.22);
+  --shadow-lift: 0 2px 6px rgb(20 30 22 / 0.05), 0 24px 48px -20px rgb(20 59 33 / 0.38);
+  /* MOS logo: forest green and gold */
+  --color-brand-50: #f1f6f1;
+  --color-brand-100: #dfeadf;
+  --color-brand-200: #bcd3bf;
+  --color-brand-300: #8fb496;
+  --color-brand-500: #2c6a3f;
+  --color-brand-600: #215333;
+  --color-brand-700: #1a4529;
+  --color-brand-800: #143b21;
+  --color-brand-900: #0d2816;
+  --color-gold-100: #f8efd2;
+  --color-gold-200: #eedb9e;
+  --color-gold-300: #e2c467;
+  --color-gold-400: #d4ac3b;
+  --color-gold-500: #a5821f;
+  --color-ivory: #fbf9f3;
   --color-ink: #1c1917;
 }
 
@@ -159,7 +160,7 @@ h1 {
 
 /* Gold foil shimmer on hover */
 .shimmer {
-  background-image: linear-gradient(110deg, #c9a25a 0%, #ead6a8 35%, #c9a25a 55%, #a9823f 100%);
+  background-image: linear-gradient(110deg, #d4ac3b 0%, #eedb9e 35%, #d4ac3b 55%, #a5821f 100%);
   background-size: 220% 100%;
   background-position: 100% 0;
   transition: background-position 0.9s ease, transform 0.2s ease;

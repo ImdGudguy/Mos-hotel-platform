@@ -33,7 +33,7 @@ export function Plans() {
       <div className="grid gap-4 md:grid-cols-2">
         {cards.map((c) => (
           <Card key={c.p} className={cx("flex flex-col overflow-hidden p-0", c.p !== "topup" && "ring-1 ring-gold-300")}>
-            <div className={cx("flex justify-center px-6 pb-2 pt-6", c.p !== "topup" ? "bg-[radial-gradient(120%_120%_at_50%_0%,#f6ecd6_0%,#faf6ef_70%)]" : "bg-ivory")}>
+            <div className={cx("flex justify-center px-6 pb-2 pt-6", c.p !== "topup" ? "bg-[radial-gradient(120%_120%_at_50%_0%,#f6ecd6_0%,#fbf9f3_70%)]" : "bg-ivory")}>
               {c.p !== "topup" ? (
                 <MemberCard sample={!active} className="max-w-[260px]" />
               ) : (

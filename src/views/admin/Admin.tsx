@@ -40,7 +40,7 @@ export function Dashboard() {
   });
   const maxWeek = Math.max(1, ...weeks.map((w) => w.total));
   const groups: { k: string; label: string; c: string; st: BookingStatus[] }[] = [
-    { k: "p", label: "Awaiting hotel", c: "#c9a25a", st: ["pending"] },
+    { k: "p", label: "Awaiting hotel", c: "#d4ac3b", st: ["pending"] },
     { k: "c", label: "Confirmed / in-house", c: "#10b981", st: ["confirmed", "checked_in"] },
     { k: "d", label: "Completed", c: "#74202f", st: ["completed"] },
     { k: "x", label: "Cancelled / no-show", c: "#a8a29e", st: ["cancelled", "rejected", "auto_cancelled", "no_show", "hotel_failure"] },

@@ -56,7 +56,7 @@ export const T = {
   signIn: { en: "Sign in", hi: "साइन इन" },
   signOut: { en: "Sign out", hi: "साइन आउट" },
   account: { en: "Account", hi: "खाता" },
-  signInTitle: { en: "Welcome to MOS Stays", hi: "MOS Stays में आपका स्वागत है" },
+  signInTitle: { en: "Welcome to MOS", hi: "MOS में आपका स्वागत है" },
   signInSub: { en: "Sign in or create an account with your mobile number. No password needed.", hi: "अपने मोबाइल नंबर से साइन इन करें या खाता बनाएं। पासवर्ड की ज़रूरत नहीं।" },
   mobile: { en: "Mobile number", hi: "मोबाइल नंबर" },
   sendOtp: { en: "Send OTP", hi: "OTP भेजें" },

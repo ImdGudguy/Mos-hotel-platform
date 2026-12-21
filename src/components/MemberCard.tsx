@@ -1,5 +1,6 @@
 "use client";
 import { useStore } from "@/lib/store";
+import { LogoMark } from "./Logo";
 import { available, fmtDate, pts, rule } from "@/lib/engine";
 import { cx } from "./ui";
 
@@ -14,11 +15,11 @@ export function MemberCard({ sample = false, className }: { sample?: boolean; cl
   const valid = showReal ? fmtDate(m!.end, s.lang) : "365 days";
   const expired = showReal && m!.status === "expired";
   return (
-    <div className={cx("w-full max-w-sm rounded-[20px] bg-gradient-to-br from-gold-200 via-gold-400 to-gold-500 p-[1.5px] shadow-[0_30px_60px_-28px_rgba(30,8,12,0.85)]", expired && "grayscale", className)}>
-      <div className="sheen relative aspect-[1.6/1] overflow-hidden rounded-[19px] bg-[radial-gradient(120%_140%_at_0%_0%,#5e1826_0%,#2a0a12_55%,#16060a_100%)] p-5 text-white">
+    <div className={cx("w-full max-w-sm rounded-[20px] bg-gradient-to-br from-gold-200 via-gold-400 to-gold-500 p-[1.5px] shadow-[0_30px_60px_-28px_rgba(8,26,14,0.85)]", expired && "grayscale", className)}>
+      <div className="sheen relative aspect-[1.6/1] overflow-hidden rounded-[19px] bg-[radial-gradient(120%_140%_at_0%_0%,#1a4529_0%,#0f2c19_55%,#091a0f_100%)] p-5 text-white">
         {/* fine gold guilloche, like a banknote */}
         <svg viewBox="0 0 200 120" className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.16]" preserveAspectRatio="xMidYMid slice" aria-hidden>
-          <g fill="none" stroke="#dcbd7a" strokeWidth="0.35">
+          <g fill="none" stroke="#e2c467" strokeWidth="0.35">
             {Array.from({ length: 18 }, (_, i) => (
               <ellipse key={i} cx="160" cy="18" rx={20 + i * 6} ry={12 + i * 4} />
             ))}
@@ -27,10 +28,11 @@ export function MemberCard({ sample = false, className }: { sample?: boolean; cl
         <div className="relative flex h-full flex-col">
           <div className="flex items-start justify-between">
             <div className="flex items-center gap-2">
-              <span className="grid h-9 w-9 place-items-center rounded-full ring-1 ring-gold-300/70">
-                <span className="font-display text-[13px] gold-text">MOS</span>
+              <LogoMark className="h-9 w-9" roof="#eedb9e" />
+              <span className="leading-none">
+                <span className="block text-[15px] font-semibold tracking-[0.08em] text-gold-100">MOS</span>
+                <span className="mt-0.5 block text-[8px] font-medium uppercase tracking-[0.24em] text-gold-200/80">My Own Space</span>
               </span>
-              <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-gold-200/80">Stays</span>
             </div>
             <span className="text-[10px] font-semibold uppercase tracking-[0.28em] text-gold-200/90">{expired ? t("expired") : t("member")}</span>
           </div>

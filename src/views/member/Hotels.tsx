@@ -64,7 +64,7 @@ export function Search({ route }: { route: Route }) {
     <div>
       <div className="relative -mx-4 mb-6 overflow-hidden sm:mx-0 sm:rounded-3xl">
         <div className="absolute inset-0"><PhotoImg photo={CITY_PHOTOS[p.city].banner} w={2600} sizes="100vw" eager fallback={<CityScene cityId={p.city} />} /></div>
-        <div className="absolute inset-0 bg-gradient-to-b from-[#1c060c]/70 to-[#1c060c]/25" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#0b2012]/70 to-[#0b2012]/25" />
         <div className="relative px-4 pb-5 pt-10 sm:px-8 sm:pb-8 sm:pt-16">
           <span className="eyebrow !text-gold-200">{t("hotels")}</span>
           <h2 className="mb-5 mt-1 text-5xl text-ivory drop-shadow sm:text-6xl">{b(city.name)}</h2>
@@ -194,7 +194,7 @@ function Lightbox({ hotel, start, onClose }: { hotel: Hotel; start: number; onCl
   }, []);
   const it = items[i];
   return (
-    <div className="fixed inset-0 z-[60] flex flex-col bg-[#0e0306]/97 text-white" role="dialog" aria-modal="true" aria-label={b(hotel.name)}>
+    <div className="fixed inset-0 z-[60] flex flex-col bg-[#06110a]/97 text-white" role="dialog" aria-modal="true" aria-label={b(hotel.name)}>
       <div className="flex items-center justify-between px-4 py-3 sm:px-8 sm:py-5">
         <div>
           <div className="font-display text-xl text-ivory sm:text-2xl">{b(hotel.name)}</div>
@@ -246,8 +246,8 @@ export function HotelDetail({ route }: { route: Route }) {
   const backToSearch = () => go("/search" + qs({ city: h.cityId, in: p.checkIn, out: p.checkOut, g: p.guests }));
 
   const bookingPanel = (
-    <div className="overflow-hidden rounded-[24px] bg-white ring-1 ring-gold-200/80 shadow-[0_30px_60px_-35px_rgba(40,10,16,0.5)]">
-      <div className="grain relative bg-[radial-gradient(120%_140%_at_100%_0%,#5e1826_0%,#2a0a12_70%)] px-6 py-5 text-white">
+    <div className="overflow-hidden rounded-[24px] bg-white ring-1 ring-gold-200/80 shadow-[0_30px_60px_-35px_rgba(10,32,18,0.5)]">
+      <div className="grain relative bg-[radial-gradient(120%_140%_at_100%_0%,#1a4529_0%,#0f2c19_70%)] px-6 py-5 text-white">
         <div className="relative z-[2]">
           <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-300">{t("fromPts")}</div>
           <div className="mt-1 flex items-baseline gap-2">
@@ -397,7 +397,7 @@ export function HotelDetail({ route }: { route: Route }) {
             <div className="mt-6 grid gap-5 md:grid-cols-[1.1fr_1fr]">
               <div className="grain relative min-h-[240px] overflow-hidden rounded-[22px]">
                 <PhotoImg photo={CITY_PHOTOS[h.cityId].card} w={900} fallback={<CityScene cityId={h.cityId} />} className="absolute inset-0" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#140408]/90 via-[#140408]/30 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#08170d]/90 via-[#08170d]/30 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 z-[2] p-6 text-white">
                   <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-300">{t("nearestLandmark")}</div>
                   <div className="mt-1 font-display text-3xl text-ivory">{b(h.landmark)}</div>

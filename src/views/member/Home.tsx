@@ -96,7 +96,7 @@ function CityStory({ cityId, flip, index }: { cityId: string; flip: boolean; ind
           <div className="absolute inset-0 transition duration-[1.4s] ease-out group-hover:scale-[1.04]">
             <PhotoImg photo={CITY_PHOTOS[c.id].card} w={1600} sizes="(max-width: 768px) 100vw, 60vw" fallback={<CityScene cityId={c.id} />} />
           </div>
-          <div className="absolute inset-0 bg-gradient-to-t from-[#1c060c]/40 to-transparent opacity-0 transition duration-500 group-hover:opacity-100" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0b2012]/40 to-transparent opacity-0 transition duration-500 group-hover:opacity-100" />
           <span className="absolute left-5 top-5 font-display text-6xl text-white/90 drop-shadow-sm">{String(index + 1).padStart(2, "0")}</span>
         </button>
         <div className={cx("md:col-span-5", flip && "md:order-1")}>
@@ -145,8 +145,8 @@ export function Home() {
           <div ref={heroPar} className="ken-burns-off absolute inset-0 will-change-transform">
             <PhotoImg photo={HERO_PHOTO} w={2600} sizes="100vw" eager fallback={<VaranasiScene title="Varanasi ghats at dusk" align="bottom" />} />
           </div>
-          <div className="absolute inset-0 bg-gradient-to-r from-[#140408]/90 via-[#1c060c]/55 to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#140408]/85 via-transparent to-[#140408]/30" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#08170d]/90 via-[#0b2012]/55 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#08170d]/85 via-transparent to-[#08170d]/30" />
           <div className="relative z-[2] mx-auto w-full max-w-6xl px-5 pb-40 pt-28 text-white sm:px-4 sm:pb-48">
             <Reveal>
               <span className="eyebrow !text-gold-300">{t("heroEyebrow")}</span>
@@ -167,7 +167,7 @@ export function Home() {
         </div>
         <div className="relative z-10 mx-auto -mt-28 max-w-6xl px-4 sm:-mt-32">
           <Reveal delay={150}>
-            <div className="rounded-[26px] bg-white p-5 ring-1 ring-gold-200/70 shadow-[0_40px_80px_-40px_rgba(30,8,12,0.55)] sm:p-7">
+            <div className="rounded-[26px] bg-white p-5 ring-1 ring-gold-200/70 shadow-[0_40px_80px_-40px_rgba(8,26,14,0.55)] sm:p-7">
               <div className="mb-4 flex items-baseline justify-between gap-4">
                 <div className="font-display text-2xl text-brand-800">{t("whereTo")}</div>
                 <Ornament className="hidden sm:flex" />
@@ -223,7 +223,7 @@ export function Home() {
 
       {/* Membership spotlight */}
       <Reveal>
-        <section className="grain relative overflow-hidden rounded-[32px] bg-[radial-gradient(110%_120%_at_100%_0%,#5e1826_0%,#2a0a12_60%,#16060a_100%)] text-white">
+        <section className="grain relative overflow-hidden rounded-[32px] bg-[radial-gradient(110%_120%_at_100%_0%,#1a4529_0%,#0f2c19_60%,#091a0f_100%)] text-white">
           <div className="relative z-[2] grid items-center gap-12 p-8 sm:p-16 md:grid-cols-2">
             <div>
               <span className="eyebrow !text-gold-300">{t("membership")}</span>
@@ -271,10 +271,10 @@ export function Home() {
           <div ref={endPar} className="absolute inset-0 will-change-transform">
             <PhotoImg photo={CITY_PHOTOS.varanasi.banner} w={2600} sizes="100vw" fallback={<CityScene cityId="ayodhya" />} />
           </div>
-          <div className="absolute inset-0 bg-gradient-to-r from-[#140408]/90 via-[#1c060c]/60 to-[#1c060c]/20" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#08170d]/90 via-[#0b2012]/60 to-[#0b2012]/20" />
           <div className="relative z-[2] mx-auto w-full max-w-6xl px-5 py-20 text-white sm:px-4">
             <Reveal>
-              <span className="eyebrow !text-gold-300">MOS Stays</span>
+              <span className="eyebrow !text-gold-300">MOS · My Own Space</span>
               <h2 className="mt-3 max-w-2xl text-5xl text-ivory sm:text-7xl">{t("ctaTitle")}</h2>
               <p className="mt-4 max-w-md font-light text-white/80">{t("ctaSub")}</p>
               <Button variant="gold" className="mt-8" onClick={() => go("/search")}>

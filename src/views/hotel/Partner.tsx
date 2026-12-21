@@ -27,7 +27,7 @@ function HotelHeader() {
   return (
     <div className="relative -mx-4 mb-6 overflow-hidden sm:mx-0 sm:rounded-3xl">
       <HotelArt hotel={h} className="absolute inset-0" />
-      <div className="absolute inset-0 bg-gradient-to-r from-[#1c060c]/92 via-[#2a0a12]/70 to-[#2a0a12]/30" />
+      <div className="absolute inset-0 bg-gradient-to-r from-[#0b2012]/92 via-[#0f2c19]/70 to-[#0f2c19]/30" />
       <div className="relative p-5 text-white sm:p-7">
         <label className="block max-w-xs">
           <span className="mb-1 block text-xs font-semibold text-white/70">{t("hp_hotel")}</span>

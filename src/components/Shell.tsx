@@ -1,5 +1,6 @@
 "use client";
 import { useState, type ReactNode } from "react";
+import { Logo } from "./Logo";
 import { useStore } from "@/lib/store";
 import { addDays, available, fmtDate, pts } from "@/lib/engine";
 import { go } from "@/lib/router";
@@ -103,16 +104,8 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
 
       <header className="sticky top-0 z-30 bg-white">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:py-4">
-          <button onClick={() => go(ROLE_HOME[s.role])} className="flex items-center gap-2.5" aria-label="MOS home">
-            <span className="grid h-10 w-10 place-items-center rounded-full bg-brand-800 ring-1 ring-gold-300 ring-offset-2 ring-offset-white">
-              <span className="font-display text-[13px] text-gold-200">MOS</span>
-            </span>
-            <span className="text-left leading-tight">
-              <span className="block font-display text-lg text-brand-800">MOS Stays</span>
-              <span className="hidden text-[10px] font-semibold uppercase tracking-[0.2em] text-gold-500 sm:block">
-                {s.role === "member" ? "Kashi · Ayodhya · Prayag · Lucknow" : s.role === "hotel" ? t("hp_title") : "Admin Panel"}
-              </span>
-            </span>
+          <button onClick={() => go(ROLE_HOME[s.role])} aria-label="MOS home">
+            <Logo sub={s.role === "member" ? "My Own Space" : s.role === "hotel" ? t("hp_title") : "Admin Panel"} />
           </button>
           <nav className={cx("mx-auto hidden items-center gap-1", s.role !== "admin" && "md:flex")} aria-label="Main">
             {nav.map((n) => (
@@ -208,7 +201,7 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
         <footer className="mt-10 bg-brand-800 text-brand-100">
           <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 pb-28 sm:grid-cols-2 sm:pb-12 lg:grid-cols-4">
             <div>
-              <div className="font-display text-2xl text-gold-200">MOS Stays</div>
+              <Logo light />
               <p className="mt-2 text-sm text-brand-100/75">{s.lang === "hi" ? "वाराणसी, अयोध्या, प्रयागराज और लखनऊ में सदस्यता आधारित होटल ठहराव।" : "Membership hotel stays in Varanasi, Ayodhya, Prayagraj and Lucknow."}</p>
             </div>
             <div>

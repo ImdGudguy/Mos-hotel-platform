@@ -10,10 +10,10 @@ export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Bool
 type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "ghost" | "danger" | "success" | "gold"; size?: "sm" | "md" };
 export function Button({ variant = "primary", size = "md", className, ...p }: BtnProps) {
   const v = {
-    primary: "bg-brand-700 text-ivory shadow-[0_8px_20px_-10px_rgb(71_17_29/0.7)] hover:bg-brand-800 disabled:bg-stone-300 disabled:text-white disabled:shadow-none",
+    primary: "bg-brand-700 text-ivory shadow-[0_8px_20px_-10px_rgb(20_59_33/0.7)] hover:bg-brand-800 disabled:bg-stone-300 disabled:text-white disabled:shadow-none",
     secondary: "bg-white text-brand-800 border border-gold-300 hover:bg-gold-100/60 disabled:text-stone-400",
     ghost: "text-brand-700 hover:bg-brand-50",
-    gold: "shimmer text-brand-800 shadow-[0_10px_24px_-12px_rgb(169_130_63/0.9)]",
+    gold: "shimmer text-brand-800 shadow-[0_10px_24px_-12px_rgb(165_130_31/0.9)]",
     danger: "bg-white text-rose-700 border border-rose-300 hover:bg-rose-50",
     success: "bg-emerald-600 text-white hover:bg-emerald-700",
   }[variant];
@@ -249,7 +249,7 @@ export function Verified({ light }: { light?: boolean }) {
 
 // Gold ornamental divider: a small lotus between two fine rules.
 export function Ornament({ className, light }: { className?: string; light?: boolean }) {
-  const c = light ? "#dcbd7a" : "#c9a25a";
+  const c = light ? "#e2c467" : "#d4ac3b";
   return (
     <div className={cx("flex items-center justify-center gap-3", className)} aria-hidden>
       <span className="h-px w-16 bg-gradient-to-r from-transparent sm:w-24" style={{ backgroundImage: `linear-gradient(90deg, transparent, ${c})` }} />
