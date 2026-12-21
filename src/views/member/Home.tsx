@@ -4,7 +4,8 @@ import { useStore } from "@/lib/store";
 import { CITIES } from "@/lib/data";
 import { addDays, inr, pts, rule } from "@/lib/engine";
 import { go, qs } from "@/lib/router";
-import { Button, Field, inputCls, Reveal } from "@/components/ui";
+import { Button, Field, inputCls, PhotoImg, Reveal } from "@/components/ui";
+import { CITY_PHOTOS, HERO_PHOTO } from "@/lib/photos";
 import { CityScene, Ico, VaranasiScene } from "@/components/art";
 import { MemberCard } from "@/components/MemberCard";
 
@@ -74,8 +75,8 @@ export function Home() {
       {/* Hero */}
       <section className="-mx-4 -mt-6 sm:mx-0 sm:mt-0">
         <div className="relative overflow-hidden sm:rounded-[28px]">
-          <div className="ken-burns absolute inset-0 origin-bottom">
-            <VaranasiScene title="Varanasi ghats at dusk" align="bottom" />
+          <div className="ken-burns absolute inset-0 origin-center">
+            <PhotoImg photo={HERO_PHOTO} w={2000} eager fallback={<VaranasiScene title="Varanasi ghats at dusk" align="bottom" />} />
           </div>
           <div className="absolute inset-0 bg-gradient-to-r from-[#1c060c]/92 via-[#2a0a14]/60 to-[#2a0a14]/10" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#1c060c]/70 via-transparent to-transparent" />
@@ -134,7 +135,7 @@ export function Home() {
                   className="card-lift group relative block aspect-[3/4] w-full overflow-hidden rounded-[22px] text-left shadow-[var(--shadow-card)] sm:aspect-[4/5]"
                 >
                   <div className="absolute inset-0 transition duration-[1200ms] ease-out group-hover:scale-110">
-                    <CityScene cityId={c.id} title={c.name.en} />
+                    <PhotoImg photo={CITY_PHOTOS[c.id].card} w={800} fallback={<CityScene cityId={c.id} title={c.name.en} />} />
                   </div>
                   <div className="absolute inset-0 bg-gradient-to-t from-[#1c060c]/85 via-[#1c060c]/10 to-transparent" />
                   <div className="absolute inset-x-0 bottom-0 p-4 text-white sm:p-5">
@@ -218,7 +219,7 @@ export function Home() {
       {/* Closing band */}
       <Reveal>
         <section className="relative overflow-hidden rounded-[28px]">
-          <div className="absolute inset-0"><CityScene cityId="ayodhya" /></div>
+          <div className="absolute inset-0"><PhotoImg photo={CITY_PHOTOS.varanasi.banner} w={1800} fallback={<CityScene cityId="ayodhya" />} /></div>
           <div className="absolute inset-0 bg-gradient-to-r from-[#2a0a12]/92 via-[#2a0a12]/60 to-[#2a0a12]/20" />
           <div className="relative flex flex-col items-start gap-5 p-8 text-white sm:flex-row sm:items-center sm:justify-between sm:p-14">
             <div>

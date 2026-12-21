@@ -5,7 +5,8 @@ import { AMENITIES, CITIES } from "@/lib/data";
 import { addDays, diffDays, fmtDate, hotelAvailable, priceStay, pts, rangeLeft } from "@/lib/engine";
 import { go, qs, type Route } from "@/lib/router";
 import type { Hotel, State } from "@/lib/types";
-import { Badge, Button, Card, cx, HotelArt, Notice, PageTitle, Verified } from "@/components/ui";
+import { Badge, Button, Card, cx, HotelArt, Notice, PageTitle, PhotoImg, Verified } from "@/components/ui";
+import { CITY_PHOTOS } from "@/lib/photos";
 import { SearchForm } from "./Home";
 import { CityScene, Ico, RoomScene } from "@/components/art";
 
@@ -49,7 +50,7 @@ export function Search({ route }: { route: Route }) {
   return (
     <div>
       <div className="relative -mx-4 mb-6 overflow-hidden sm:mx-0 sm:rounded-3xl">
-        <div className="absolute inset-0"><CityScene cityId={p.city} /></div>
+        <div className="absolute inset-0"><PhotoImg photo={CITY_PHOTOS[p.city].banner} w={1800} eager fallback={<CityScene cityId={p.city} />} /></div>
         <div className="absolute inset-0 bg-gradient-to-b from-[#1c060c]/70 to-[#1c060c]/25" />
         <div className="relative px-4 pb-5 pt-10 sm:px-8 sm:pb-8 sm:pt-16">
           <span className="eyebrow !text-gold-200">{t("hotels")}</span>
@@ -132,9 +133,9 @@ export function HotelDetail({ route }: { route: Route }) {
         ← {t("back")}
       </button>
       <div className="-mx-4 grid h-64 grid-cols-3 grid-rows-2 gap-2 overflow-hidden sm:mx-0 sm:h-[26rem] sm:rounded-[28px]">
-        <div className="col-span-3 row-span-2 sm:col-span-2"><HotelArt hotel={h} className="h-full" /></div>
-        <div className="hidden sm:block"><CityScene cityId={h.cityId} title={city.name.en} /></div>
-        <div className="hidden sm:block"><RoomScene seed={Number(h.id.replace(/\D/g, "")) + 2} premium={h.category !== "budget"} view={h.cityId} /></div>
+        <div className="col-span-3 row-span-2 sm:col-span-2"><HotelArt hotel={h} className="h-full" w={1400} /></div>
+        <div className="hidden sm:block"><HotelArt hotel={h} variant="city" className="h-full" w={700} /></div>
+        <div className="hidden sm:block"><HotelArt hotel={h} offset={2} className="h-full" w={700} /></div>
       </div>
       <div className="overflow-hidden rounded-2xl border border-stone-200/80 bg-white shadow-[var(--shadow-card)]">
         <div className="p-5">

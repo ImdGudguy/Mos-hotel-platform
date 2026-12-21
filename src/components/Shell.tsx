@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { useStore } from "@/lib/store";
 import { addDays, available, fmtDate, pts } from "@/lib/engine";
 import { go } from "@/lib/router";
+import { PHOTO_CREDITS } from "@/lib/photos";
 import type { Role } from "@/lib/types";
 import { cx, Modal, Button } from "./ui";
 
@@ -225,7 +226,14 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
             </div>
           </div>
           <div className="border-t border-white/10">
-            <div className="mx-auto max-w-6xl px-4 py-4 text-xs text-brand-100/60">© MOS · Prototype v0.2 for requirement v1.3 · {t("illustrative")}</div>
+            <div className="mx-auto max-w-6xl space-y-1 px-4 py-4 text-xs text-brand-100/60">
+              <div>© MOS · Prototype v0.3 for requirement v1.3 · {t("illustrative")}</div>
+              <div>
+                Photos: <a className="underline underline-offset-2" href={PHOTO_CREDITS.unsplash} target="_blank" rel="noreferrer">Unsplash</a> · Ram ki Paidi, Ayodhya by{" "}
+                <a className="underline underline-offset-2" href={PHOTO_CREDITS.ayodhya.page} target="_blank" rel="noreferrer">{PHOTO_CREDITS.ayodhya.author}</a>,{" "}
+                <a className="underline underline-offset-2" href={PHOTO_CREDITS.ayodhya.licenseUrl} target="_blank" rel="noreferrer">{PHOTO_CREDITS.ayodhya.license}</a>, via Wikimedia Commons
+              </div>
+            </div>
           </div>
         </footer>
       )}

@@ -51,7 +51,7 @@ export const T = {
   cardPoint3: { en: "GST invoice for every payment", hi: "हर भुगतान का GST इनवॉइस" },
   ctaTitle: { en: "Plan your next darshan", hi: "अपने अगले दर्शन की योजना बनाएं" },
   ctaSub: { en: "Check live availability for your dates in seconds.", hi: "अपनी तारीखों पर उपलब्धता तुरंत देखें।" },
-  illustrative: { en: "Illustrations shown. Real hotel photos will be added before launch.", hi: "चित्र सांकेतिक हैं। लॉन्च से पहले असली होटल फोटो जोड़ी जाएंगी।" },
+  illustrative: { en: "Sample photos for the demo. Real partner hotel photos will be added before launch.", hi: "डेमो के लिए सैंपल फोटो। लॉन्च से पहले असली पार्टनर होटल की फोटो जोड़ी जाएंगी।" },
   // search
   resultsIn: { en: "Hotels in", hi: "होटल:" },
   nights: { en: "nights", hi: "रातें" },

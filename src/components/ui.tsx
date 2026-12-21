@@ -1,8 +1,9 @@
 "use client";
-import { useEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import type { BookingStatus, Hotel } from "@/lib/types";
 import { useStore } from "@/lib/store";
 import { CityScene, RoomScene } from "./art";
+import { CITY_PHOTOS, roomPhoto, type Photo } from "@/lib/photos";
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -97,13 +98,42 @@ export function Notice({ tone = "amber", children }: { tone?: "amber" | "rose" |
   return <div className={cx("rounded-lg border px-3 py-2.5 text-sm", t)}>{children}</div>;
 }
 
-// Illustrated hotel art (no real photos in the prototype): the room in front,
-// the city outside its window.
-export function HotelArt({ hotel, className, variant = "room" }: { hotel: Hotel; hue?: number; className?: string; variant?: "room" | "city" }) {
-  const seed = Number(hotel.id.replace(/\D/g, "")) + hotel.cityId.length;
+// A photo that falls back to an illustration if it cannot load (offline, or a
+// host that blocks outside images). Fades in once loaded.
+export function PhotoImg({ photo, w = 1200, className, fallback, eager }: { photo: Photo; w?: number; className?: string; fallback: ReactNode; eager?: boolean }) {
+  const [state, setState] = useState<"loading" | "ok" | "failed">("loading");
+  if (state === "failed") return <div className={cx("h-full w-full", className)}>{fallback}</div>;
+  return (
+    <div className={cx("relative h-full w-full overflow-hidden bg-stone-300", className)}>
+      {state === "loading" && <div className="absolute inset-0 opacity-60">{fallback}</div>}
+      <img
+        src={photo.src(w)}
+        srcSet={`${photo.src(Math.round(w / 2))} ${Math.round(w / 2)}w, ${photo.src(w)} ${w}w`}
+        sizes="(max-width: 640px) 100vw, 50vw"
+        alt={photo.alt}
+        loading={eager ? "eager" : "lazy"}
+        decoding="async"
+        referrerPolicy="no-referrer"
+        onLoad={() => setState("ok")}
+        onError={() => setState("failed")}
+        className={cx("absolute inset-0 h-full w-full object-cover transition-opacity duration-700", state === "ok" ? "opacity-100" : "opacity-0")}
+        style={{ objectPosition: photo.position ?? "50% 50%" }}
+      />
+    </div>
+  );
+}
+
+export const hotelSeed = (hotel: Hotel) => Number(hotel.id.replace(/\D/g, "")) + hotel.cityId.length;
+
+// Hotel image: a sample room photo (the city's photo for variant "city"),
+// with the illustrated scene as the fallback.
+export function HotelArt({ hotel, className, variant = "room", offset = 0, w = 900 }: { hotel: Hotel; hue?: number; className?: string; variant?: "room" | "city"; offset?: number; w?: number }) {
+  const seed = hotelSeed(hotel) + offset;
+  const fallback = variant === "city" ? <CityScene cityId={hotel.cityId} /> : <RoomScene seed={seed} premium={hotel.category === "premium"} view={hotel.cityId} />;
+  const photo = variant === "city" ? CITY_PHOTOS[hotel.cityId]?.banner : roomPhoto(seed);
   return (
     <div className={cx(className?.includes("absolute") ? "" : "relative", "overflow-hidden bg-stone-200", className)}>
-      {variant === "city" ? <CityScene cityId={hotel.cityId} /> : <RoomScene seed={seed} premium={hotel.category === "premium"} view={hotel.cityId} />}
+      {photo ? <PhotoImg photo={photo} w={w} fallback={fallback} /> : fallback}
     </div>
   );
 }
