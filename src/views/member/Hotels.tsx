@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
 import { useStore } from "@/lib/store";
 import { AMENITIES, CITIES } from "@/lib/data";
@@ -449,7 +450,7 @@ export function HotelDetail({ route }: { route: Route }) {
         </div>
       </div>
 
-      {shown !== null && <Lightbox hotel={h} start={shown} onClose={() => setShown(null)} />}
+      {shown !== null && createPortal(<Lightbox hotel={h} start={shown} onClose={() => setShown(null)} />, document.body)}
     </div>
   );
 }
