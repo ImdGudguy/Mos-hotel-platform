@@ -77,3 +77,9 @@ Real payment gateway, SMS / WhatsApp, logins and OTP, server and database, PDF
 vouchers, file uploads, multi-member data. These are MVP scope.
 
 All hotels, people and figures are fictional sample data.
+
+## Android app
+
+`android/` is a Capacitor wrapper around the same static site (`out/`). GitHub Actions builds a debug-signed APK on every push to `main` that touches app code (workflow "Android APK"), and you can also run it by hand from the Actions tab. The APK is attached to the run as `MOS-Stays-apk`.
+
+To build locally with Android Studio installed: `npm run build && npx cap sync android && cd android && ./gradlew assembleDebug`.
