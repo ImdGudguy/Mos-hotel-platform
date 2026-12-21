@@ -100,7 +100,11 @@ export function Notice({ tone = "amber", children }: { tone?: "amber" | "rose" |
 
 // A photo that falls back to an illustration if it cannot load (offline, or a
 // host that blocks outside images). Fades in once loaded.
-export function PhotoImg({ photo, w = 1200, className, fallback, eager }: { photo: Photo; w?: number; className?: string; fallback: ReactNode; eager?: boolean }) {
+// Widths offered to the browser; it picks the smallest that is sharp for the screen.
+const WIDTHS = [480, 800, 1200, 1600, 2000, 2600];
+
+export function PhotoImg({ photo, w = 1200, className, fallback, eager, sizes = "(max-width: 640px) 100vw, 50vw" }: { photo: Photo; w?: number; className?: string; fallback: ReactNode; eager?: boolean; sizes?: string }) {
+  const widths = [...WIDTHS.filter((x) => x < w), w];
   const [state, setState] = useState<"loading" | "ok" | "failed">("loading");
   if (state === "failed") return <div className={cx("h-full w-full", className)}>{fallback}</div>;
   return (
@@ -108,8 +112,8 @@ export function PhotoImg({ photo, w = 1200, className, fallback, eager }: { phot
       {state === "loading" && <div className="absolute inset-0 opacity-60">{fallback}</div>}
       <img
         src={photo.src(w)}
-        srcSet={`${photo.src(Math.round(w / 2))} ${Math.round(w / 2)}w, ${photo.src(w)} ${w}w`}
-        sizes="(max-width: 640px) 100vw, 50vw"
+        srcSet={widths.map((x) => `${photo.src(x)} ${x}w`).join(", ")}
+        sizes={sizes}
         alt={photo.alt}
         loading={eager ? "eager" : "lazy"}
         decoding="async"
@@ -127,13 +131,13 @@ export const hotelSeed = (hotel: Hotel) => Number(hotel.id.replace(/\D/g, "")) +
 
 // Hotel image: a sample room photo (the city's photo for variant "city"),
 // with the illustrated scene as the fallback.
-export function HotelArt({ hotel, className, variant = "room", offset = 0, w = 900 }: { hotel: Hotel; hue?: number; className?: string; variant?: "room" | "city"; offset?: number; w?: number }) {
+export function HotelArt({ hotel, className, variant = "room", offset = 0, w = 900, sizes }: { hotel: Hotel; hue?: number; className?: string; variant?: "room" | "city"; offset?: number; w?: number; sizes?: string }) {
   const seed = hotelSeed(hotel) + offset;
   const fallback = variant === "city" ? <CityScene cityId={hotel.cityId} /> : <RoomScene seed={seed} premium={hotel.category === "premium"} view={hotel.cityId} />;
   const photo = variant === "city" ? CITY_PHOTOS[hotel.cityId]?.banner : roomPhoto(seed);
   return (
     <div className={cx(className?.includes("absolute") ? "" : "relative", "overflow-hidden bg-stone-200", className)}>
-      {photo ? <PhotoImg photo={photo} w={w} fallback={fallback} /> : fallback}
+      {photo ? <PhotoImg photo={photo} w={w} fallback={fallback} sizes={sizes} /> : fallback}
     </div>
   );
 }

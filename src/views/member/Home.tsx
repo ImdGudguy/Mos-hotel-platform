@@ -87,15 +87,14 @@ function CityStory({ cityId, flip, index }: { cityId: string; flip: boolean; ind
   const { s, t, b } = useStore();
   const c = CITIES.find((x) => x.id === cityId)!;
   const n = s.hotels.filter((h) => h.cityId === c.id && h.status === "active").length;
-  const par = useParallax(0.08);
   const other = s.lang === "en" ? c.name.hi : c.name.en;
   const open = () => go("/search" + qs({ city: c.id, in: addDays(s.today, 3), out: addDays(s.today, 4), g: 2 }));
   return (
     <Reveal>
       <article className="grid items-center gap-8 md:grid-cols-12 md:gap-12">
         <button onClick={open} className={cx("group relative block aspect-[4/3] overflow-hidden rounded-[28px] shadow-[var(--shadow-lift)] md:col-span-7", flip && "md:order-2")} aria-label={b(c.name)}>
-          <div ref={par} className="absolute inset-0 will-change-transform">
-            <PhotoImg photo={CITY_PHOTOS[c.id].card} w={1400} fallback={<CityScene cityId={c.id} />} />
+          <div className="absolute inset-0 transition duration-[1.4s] ease-out group-hover:scale-[1.04]">
+            <PhotoImg photo={CITY_PHOTOS[c.id].card} w={1600} sizes="(max-width: 768px) 100vw, 60vw" fallback={<CityScene cityId={c.id} />} />
           </div>
           <div className="absolute inset-0 bg-gradient-to-t from-[#1c060c]/40 to-transparent opacity-0 transition duration-500 group-hover:opacity-100" />
           <span className="absolute left-5 top-5 font-display text-6xl text-white/90 drop-shadow-sm">{String(index + 1).padStart(2, "0")}</span>
@@ -144,7 +143,7 @@ export function Home() {
       <section className="full-bleed -mt-6 sm:-mt-10">
         <div className="grain relative flex min-h-[82svh] items-end overflow-hidden sm:min-h-[90svh]">
           <div ref={heroPar} className="ken-burns-off absolute inset-0 will-change-transform">
-            <PhotoImg photo={HERO_PHOTO} w={2200} eager fallback={<VaranasiScene title="Varanasi ghats at dusk" align="bottom" />} />
+            <PhotoImg photo={HERO_PHOTO} w={2600} sizes="100vw" eager fallback={<VaranasiScene title="Varanasi ghats at dusk" align="bottom" />} />
           </div>
           <div className="absolute inset-0 bg-gradient-to-r from-[#140408]/90 via-[#1c060c]/55 to-transparent" />
           <div className="absolute inset-0 bg-gradient-to-t from-[#140408]/85 via-transparent to-[#140408]/30" />
@@ -168,7 +167,7 @@ export function Home() {
         </div>
         <div className="relative z-10 mx-auto -mt-28 max-w-6xl px-4 sm:-mt-32">
           <Reveal delay={150}>
-            <div className="rounded-[26px] bg-white/95 p-5 ring-1 ring-gold-200/70 shadow-[0_40px_80px_-40px_rgba(30,8,12,0.55)] backdrop-blur sm:p-7">
+            <div className="rounded-[26px] bg-white p-5 ring-1 ring-gold-200/70 shadow-[0_40px_80px_-40px_rgba(30,8,12,0.55)] sm:p-7">
               <div className="mb-4 flex items-baseline justify-between gap-4">
                 <div className="font-display text-2xl text-brand-800">{t("whereTo")}</div>
                 <Ornament className="hidden sm:flex" />
@@ -270,7 +269,7 @@ export function Home() {
       <section className="full-bleed">
         <div className="grain relative flex min-h-[60svh] items-center overflow-hidden">
           <div ref={endPar} className="absolute inset-0 will-change-transform">
-            <PhotoImg photo={CITY_PHOTOS.varanasi.banner} w={2200} fallback={<CityScene cityId="ayodhya" />} />
+            <PhotoImg photo={CITY_PHOTOS.varanasi.banner} w={2600} sizes="100vw" fallback={<CityScene cityId="ayodhya" />} />
           </div>
           <div className="absolute inset-0 bg-gradient-to-r from-[#140408]/90 via-[#1c060c]/60 to-[#1c060c]/20" />
           <div className="relative z-[2] mx-auto w-full max-w-6xl px-5 py-20 text-white sm:px-4">

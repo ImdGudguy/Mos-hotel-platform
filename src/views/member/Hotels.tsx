@@ -63,7 +63,7 @@ export function Search({ route }: { route: Route }) {
   return (
     <div>
       <div className="relative -mx-4 mb-6 overflow-hidden sm:mx-0 sm:rounded-3xl">
-        <div className="absolute inset-0"><PhotoImg photo={CITY_PHOTOS[p.city].banner} w={1800} eager fallback={<CityScene cityId={p.city} />} /></div>
+        <div className="absolute inset-0"><PhotoImg photo={CITY_PHOTOS[p.city].banner} w={2600} sizes="100vw" eager fallback={<CityScene cityId={p.city} />} /></div>
         <div className="absolute inset-0 bg-gradient-to-b from-[#1c060c]/70 to-[#1c060c]/25" />
         <div className="relative px-4 pb-5 pt-10 sm:px-8 sm:pb-8 sm:pt-16">
           <span className="eyebrow !text-gold-200">{t("hotels")}</span>
@@ -208,7 +208,7 @@ function Lightbox({ hotel, start, onClose }: { hotel: Hotel; start: number; onCl
         onTouchEnd={(e) => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40) step(dx < 0 ? 1 : -1); setX0(null); }}
       >
         <div key={it.key} className="zoom-in relative aspect-[4/3] w-full max-w-5xl overflow-hidden rounded-xl sm:aspect-[16/10]">
-          <HotelArt hotel={hotel} variant={it.variant} offset={it.offset} className="h-full" w={1800} />
+          <HotelArt hotel={hotel} variant={it.variant} offset={it.offset} className="h-full" w={2000} sizes="(max-width: 640px) 100vw, 75vw" />
         </div>
         <button onClick={() => step(-1)} className="absolute left-2 top-1/2 hidden h-12 w-12 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-2xl ring-1 ring-white/20 backdrop-blur transition hover:bg-white/20 sm:grid sm:left-6" aria-label={t("prevPhoto")}>‹</button>
         <button onClick={() => step(1)} className="absolute right-2 top-1/2 hidden h-12 w-12 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-2xl ring-1 ring-white/20 backdrop-blur transition hover:bg-white/20 sm:grid sm:right-6" aria-label={t("nextPhoto")}>›</button>
@@ -216,7 +216,7 @@ function Lightbox({ hotel, start, onClose }: { hotel: Hotel; start: number; onCl
       <div className="flex justify-center gap-2 overflow-x-auto px-4 py-4 sm:py-6">
         {items.map((x, n) => (
           <button key={x.key} onClick={() => setI(n)} className={cx("h-14 w-20 shrink-0 overflow-hidden rounded-md ring-2 transition sm:h-16 sm:w-24", n === i ? "ring-gold-300" : "opacity-50 ring-transparent hover:opacity-90")} aria-label={`${t("photo")} ${n + 1}`}>
-            <HotelArt hotel={hotel} variant={x.variant} offset={x.offset} className="h-full" w={300} />
+            <HotelArt hotel={hotel} variant={x.variant} offset={x.offset} className="h-full" w={300} sizes="100px" />
           </button>
         ))}
       </div>
@@ -286,7 +286,7 @@ export function HotelDetail({ route }: { route: Route }) {
           <div className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] sm:hidden">
             {gallery.map((g, n) => (
               <button key={g.key} onClick={() => setShown(n)} className="relative h-[62svh] w-full shrink-0 snap-center" aria-label={`${t("photo")} ${n + 1}`}>
-                <HotelArt hotel={h} variant={g.variant} offset={g.offset} className="h-full" w={900} />
+                <HotelArt hotel={h} variant={g.variant} offset={g.offset} className="h-full" w={1200} sizes="100vw" />
                 <span className="absolute bottom-4 right-4 rounded-full bg-black/45 px-3 py-1 text-xs text-white backdrop-blur">{n + 1} / {gallery.length}</span>
               </button>
             ))}
@@ -295,7 +295,7 @@ export function HotelDetail({ route }: { route: Route }) {
           <div className="hidden h-[72svh] max-h-[720px] min-h-[460px] grid-cols-4 grid-rows-2 gap-1.5 sm:grid">
             {gallery.map((g, n) => (
               <button key={g.key} onClick={() => setShown(n)} className={cx("group relative overflow-hidden", n === 0 && "col-span-2 row-span-2")} aria-label={`${t("photo")} ${n + 1}`}>
-                <HotelArt hotel={h} variant={g.variant} offset={g.offset} className="h-full transition duration-[1.2s] ease-out group-hover:scale-[1.04]" w={n === 0 ? 1600 : 800} />
+                <HotelArt hotel={h} variant={g.variant} offset={g.offset} className="h-full transition duration-[1.2s] ease-out group-hover:scale-[1.04]" w={n === 0 ? 2000 : 1000} sizes={n === 0 ? "50vw" : "25vw"} />
                 <span className="absolute inset-0 bg-black/0 transition duration-500 group-hover:bg-black/10" />
               </button>
             ))}

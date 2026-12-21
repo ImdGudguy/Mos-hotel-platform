@@ -2,7 +2,7 @@
 // Unsplash License; the Ayodhya photo is CC BY-SA 4.0 and must stay credited.
 // Real partner-hotel photos replace ROOM_PHOTOS before launch.
 
-const unsplash = (id: string, w: number) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=72`;
+const unsplash = (id: string, w: number) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=80`;
 
 export type Photo = { src: (w: number) => string; alt: string; position?: string };
 

@@ -101,7 +101,7 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
         </div>
       </div>
 
-      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md">
+      <header className="sticky top-0 z-30 bg-white">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:py-4">
           <button onClick={() => go(ROLE_HOME[s.role])} className="flex items-center gap-2.5" aria-label="MOS home">
             <span className="grid h-10 w-10 place-items-center rounded-full bg-brand-800 ring-1 ring-gold-300 ring-offset-2 ring-offset-white">
