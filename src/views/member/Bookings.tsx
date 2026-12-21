@@ -4,9 +4,10 @@ import { useRunAct, useStore } from "@/lib/store";
 import { CITIES } from "@/lib/data";
 import { available, createBooking, diffDays, eligibility, fmtDate, inr, priceStay, pts, rule, setBookingStatus } from "@/lib/engine";
 import { back, go, type Route } from "@/lib/router";
-import { Badge, Button, Card, Field, HotelArt, inputCls, Modal, Notice, PageTitle, StatusBadge } from "@/components/ui";
+import { Badge, Button, Card, cx, Field, HotelArt, inputCls, Modal, Notice, PageTitle, StatusBadge } from "@/components/ui";
 import { Ico } from "@/components/art";
 import type { TKey } from "@/lib/i18n";
+import type { BookingStatus } from "@/lib/types";
 
 export function Book({ route }: { route: Route }) {
   const { s, t, b } = useStore();
@@ -38,8 +39,8 @@ export function Book({ route }: { route: Route }) {
         <div className="relative h-36 sm:h-44">
           <HotelArt hotel={h} className="absolute inset-0" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
-          <div className="absolute bottom-3 left-4 text-white">
-            <div className="font-display text-3xl">{b(h.name)}</div>
+          <div className="absolute bottom-3 left-4 right-4 text-white">
+            <div className="font-display text-2xl leading-tight sm:text-3xl">{b(h.name)}</div>
             <div className="flex items-center gap-1 text-sm text-white/85"><Ico name="pin" className="h-4 w-4" /> {b(h.area)}, {b(city.name)}</div>
           </div>
         </div>
@@ -157,9 +158,9 @@ export function BookingDetail({ route }: { route: Route }) {
           <HotelArt hotel={h} className="absolute inset-0" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
           <div className="absolute right-4 top-4"><StatusBadge status={bk.status} /></div>
-          <div className="absolute bottom-4 left-5">
+          <div className="absolute bottom-4 left-5 right-5">
             <div className="eyebrow !text-gold-300">{t("voucher")}</div>
-            <div className="font-display text-3xl">{b(h.name)}</div>
+            <div className="font-display text-2xl leading-tight sm:text-3xl">{b(h.name)}</div>
             <div className="text-sm text-white/85">{b(h.area)}, {b(city.name)}</div>
           </div>
         </div>
@@ -183,6 +184,8 @@ export function BookingDetail({ route }: { route: Route }) {
           </div>
         )}
       </Card>
+
+      <BookingTracker status={bk.status} />
 
       <h2 className="mb-2 mt-6 font-bold">{t("timeline")}</h2>
       <Card className="p-4">
@@ -212,6 +215,41 @@ export function BookingDetail({ route }: { route: Route }) {
           <Button variant="danger" onClick={() => { run((d) => setBookingStatus(d, bk.id, "cancelled", d.member.name, "Cancelled by member")); setConfirmCancel(false); }}>{t("cancelBooking")}</Button>
         </div>
       </Modal>
+    </div>
+  );
+}
+
+// Four-step tracker: requested → hotel confirmed → stay → completed.
+function BookingTracker({ status }: { status: BookingStatus }) {
+  const { t } = useStore();
+  const failed = ["rejected", "auto_cancelled", "cancelled", "hotel_failure", "no_show"].includes(status);
+  const reached = { pending: 0, confirmed: 1, checked_in: 2, completed: 3 } as Record<string, number>;
+  const at = failed ? 0 : reached[status] ?? 0;
+  const steps = [t("trk_requested"), t("trk_confirmed"), t("trk_stay"), t("trk_done")];
+  return (
+    <div className="mt-6 rounded-2xl bg-white p-5 ring-1 ring-stone-900/[0.04] shadow-[var(--shadow-card)]">
+      <ol className="flex items-start">
+        {steps.map((label, i) => {
+          const done = !failed && i <= at;
+          const current = !failed && i === at && status !== "completed";
+          return (
+            <li key={label} className="relative flex flex-1 flex-col items-center text-center">
+              {i > 0 && <span className={cx("absolute right-1/2 top-4 h-[2px] w-full -translate-y-1/2", !failed && i <= at ? "bg-gold-400" : "bg-stone-200")} aria-hidden />}
+              <span
+                className={cx(
+                  "relative z-10 grid h-8 w-8 place-items-center rounded-full text-xs font-bold",
+                  failed && i === 0 ? "bg-rose-100 text-rose-700 ring-1 ring-rose-300" : done ? "bg-brand-800 text-gold-200" : "bg-white text-stone-400 ring-1 ring-stone-200",
+                  current && "ring-4 ring-gold-200",
+                )}
+              >
+                {failed && i === 0 ? "✕" : done && !current ? "✓" : i + 1}
+              </span>
+              <span className={cx("mt-2 text-[11px] font-medium leading-tight sm:text-xs", done ? "text-brand-800" : "text-stone-500")}>{label}</span>
+            </li>
+          );
+        })}
+      </ol>
+      {failed && <p className="mt-3 text-center text-sm font-medium text-rose-700">{t(`st_${status}`)}</p>}
     </div>
   );
 }

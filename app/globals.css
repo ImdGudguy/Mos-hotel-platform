@@ -67,6 +67,9 @@ h2,
   font-family: var(--font-display);
   font-weight: 600 !important;
   letter-spacing: -0.01em;
+  /* Cormorant defaults to old-style figures (1 looks like I); use lining figures */
+  font-variant-numeric: lining-nums;
+  font-feature-settings: "lnum" 1;
 }
 h1 {
   line-height: 1.02;

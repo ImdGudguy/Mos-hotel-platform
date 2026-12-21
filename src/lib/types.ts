@@ -120,6 +120,19 @@ export interface Member {
   phone: string;
   email: string;
   membership: null | { start: string; end: string; status: "active" | "expired" };
+  marketingConsent?: boolean;
+  deletionRequested?: string; // date requested
+}
+
+export interface Ticket {
+  id: string;
+  ts: string;
+  category: "booking" | "payment" | "points" | "hotel" | "other";
+  subject: string;
+  message: string;
+  bookingId?: string;
+  status: "open" | "in_progress" | "resolved";
+  replies: { ts: string; from: string; text: string }[];
 }
 
 export type RuleStatus = "stated" | "pending" | "approved";
@@ -157,4 +170,7 @@ export interface State {
   audit: AuditEntry[];
   compare: string[]; // hotel ids
   seq: number;
+  signedIn: boolean;
+  tickets: Ticket[];
+  notifSeen: string; // ISO timestamp of the last time the bell was opened
 }

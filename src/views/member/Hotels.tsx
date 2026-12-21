@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import type { ReactNode } from "react";
 import { useStore } from "@/lib/store";
 import { AMENITIES, CITIES } from "@/lib/data";
@@ -43,8 +44,19 @@ export function Search({ route }: { route: Route }) {
   const nights = diffDays(p.checkIn, p.checkOut);
   const price = priceStay(s, nights, Math.min(p.guests, 2), 2);
   const city = CITIES.find((c) => c.id === p.city)!;
-  const list = s.hotels.filter((h) => h.cityId === p.city && h.status === "active");
-  const withAvail = list.map((h) => ({ h, ok: hotelAvailable(s, h, p.checkIn, p.checkOut, p.guests) })).sort((a, b) => Number(b.ok) - Number(a.ok));
+  const [sort, setSort] = useState<"distance" | "category" | "name">("distance");
+  const [cat, setCat] = useState<"all" | Hotel["category"]>("all");
+  const [must, setMust] = useState<string[]>([]);
+  const all = s.hotels.filter((h) => h.cityId === p.city && h.status === "active");
+  const list = all.filter((h) => (cat === "all" || h.category === cat) && must.every((a) => h.amenities.includes(a)));
+  const catRank = { premium: 0, standard: 1, budget: 2 } as const;
+  const withAvail = list
+    .map((h) => ({ h, ok: hotelAvailable(s, h, p.checkIn, p.checkOut, p.guests) }))
+    .sort((a, b) =>
+      Number(b.ok) - Number(a.ok) ||
+      (sort === "distance" ? a.h.distanceKm - b.h.distanceKm : sort === "category" ? catRank[a.h.category] - catRank[b.h.category] : a.h.name[s.lang].localeCompare(b.h.name[s.lang])),
+    );
+  const filtering = cat !== "all" || must.length > 0;
   const qstr = qs({ in: p.checkIn, out: p.checkOut, g: p.guests });
 
   return (
@@ -65,15 +77,46 @@ export function Search({ route }: { route: Route }) {
         sub={`${fmtDate(p.checkIn, s.lang)} → ${fmtDate(p.checkOut, s.lang)} · ${nights} ${nights > 1 ? t("nights") : t("night")} · ${p.guests} ${t("guests")}`}
         right={s.compare.length > 0 && <Button variant="secondary" onClick={() => go("/compare" + qstr)}>{t("compareN")} ({s.compare.length})</Button>}
       />
-      {withAvail.every((x) => !x.ok) && <Notice>{t("noResults")}</Notice>}
+      <div className="mb-5 flex flex-col gap-3 rounded-2xl bg-white p-3 ring-1 ring-stone-900/[0.04] shadow-[var(--shadow-card)] sm:flex-row sm:items-center sm:justify-between sm:p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          {(["all", "premium", "standard", "budget"] as const).map((c) => (
+            <button key={c} onClick={() => setCat(c)} className={cx("rounded-full px-3.5 py-1.5 text-sm font-medium transition", cat === c ? "bg-brand-800 text-gold-100" : "bg-ivory text-stone-700 ring-1 ring-stone-200 hover:ring-gold-300")}>
+              {c === "all" ? t("allCategories") : t(c)}
+            </button>
+          ))}
+          <span className="mx-1 hidden h-5 w-px bg-stone-200 sm:block" />
+          {["parking", "breakfast", "lift", "veg", "family"].map((a) => {
+            const on = must.includes(a);
+            return (
+              <button key={a} onClick={() => setMust((m) => (on ? m.filter((x) => x !== a) : [...m, a]))} aria-pressed={on} className={cx("inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium transition", on ? "bg-gold-100 text-brand-800 ring-1 ring-gold-400" : "text-stone-600 ring-1 ring-stone-200 hover:ring-gold-300")}>
+                <Ico name={a} className="h-3.5 w-3.5" /> {b(AMENITIES[a])}
+              </button>
+            );
+          })}
+        </div>
+        <label className="flex items-center gap-2 text-sm text-stone-600">
+          <span className="whitespace-nowrap">{t("sortBy")}</span>
+          <select className="rounded-full border border-stone-200 bg-ivory px-3 py-1.5 text-sm text-stone-800" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
+            <option value="distance">{t("sortDistance")}</option>
+            <option value="category">{t("sortCategory")}</option>
+            <option value="name">{t("sortName")}</option>
+          </select>
+        </label>
+      </div>
+      <p className="mb-3 text-xs font-medium uppercase tracking-[0.14em] text-stone-500">
+        {t("showing")} {list.length} {t("of")} {all.length} {t("partnerHotels")}
+        {filtering && <button className="ml-3 normal-case tracking-normal text-brand-700 underline underline-offset-2" onClick={() => { setCat("all"); setMust([]); }}>{t("clearFilters")}</button>}
+      </p>
+      {filtering && !list.length && <Notice tone="sky">{t("noMatch")}</Notice>}
+      {list.length > 0 && withAvail.every((x) => !x.ok) && <Notice>{t("noResults")}</Notice>}
       <div className="mt-4 grid gap-4">
         {withAvail.map(({ h, ok }) => {
           const left = Math.max(...h.rooms.map((r) => rangeLeft(s, h.id, r.id, p.checkIn, p.checkOut)));
           return (
-            <Card key={h.id} className={cx("card-lift overflow-hidden", !ok && "opacity-60")}>
+            <Card key={h.id} className={cx("card-lift group overflow-hidden", !ok && "opacity-60")}>
               <div className="flex flex-col sm:flex-row">
                 <button onClick={() => go(`/hotel/${h.id}` + qstr)} className="relative h-44 shrink-0 sm:h-auto sm:w-72" aria-label={b(h.name)}>
-                  <HotelArt hotel={h} className="absolute inset-0" />
+                  <HotelArt hotel={h} className="absolute inset-0 transition duration-700 ease-out group-hover:scale-105" />
                   <span className="absolute left-3 top-3"><Verified light /></span>
                   <span className="absolute right-3 top-3 rounded-full bg-brand-800/80 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-gold-200 backdrop-blur">{t(h.category)}</span>
                   {ok && left <= 2 && <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-brand-800 shadow-sm">{left} {t(left === 1 ? "roomLeft" : "roomsLeft")}</span>}

@@ -9,7 +9,9 @@ import { Compare, HotelDetail, Search } from "@/views/member/Hotels";
 import { Checkout, Plans, Wallet } from "@/views/member/Membership";
 import { Book, BookingDetail, MyBookings } from "@/views/member/Bookings";
 import { PartnerAvailability, PartnerHome, PartnerSettlement } from "@/views/hotel/Partner";
-import { Audit, Dashboard, Hotels, Members, Operations, Payments, Rules, Settlement } from "@/views/admin/Admin";
+import { Audit, Dashboard, Hotels, Members, Operations, Payments, Rules, Settlement, Support } from "@/views/admin/Admin";
+import { Account, SignIn, SignInGate } from "@/views/member/Account";
+import { Help } from "@/views/member/Help";
 
 function App() {
   const route = useRoute();
@@ -37,6 +39,9 @@ function App() {
   else if (p0 === "wallet") [view, active] = [<Wallet />, "wallet"];
   else if (p0 === "book") [view, active] = [<Book route={route} />, "search"];
   else if (p0 === "bookings") [view, active] = [<MyBookings />, "bookings"];
+  else if (p0 === "signin") [view, active] = [<SignIn route={route} key="si" />, "signin"];
+  else if (p0 === "account") [view, active] = [<Account />, "account"];
+  else if (p0 === "help") [view, active] = [<Help />, "help"];
   else if (p0 === "booking") [view, active] = [<BookingDetail route={route} />, "bookings"];
   else if (p0 === "partner") {
     if (p1 === "availability") [view, active] = [<PartnerAvailability />, "availability"];
@@ -51,8 +56,16 @@ function App() {
       payments: [<Payments key="p" />, "payments"],
       settlement: [<Settlement key="st" />, "asettlement"],
       audit: [<Audit key="a" />, "audit"],
+      support: [<Support key="su" />, "support"],
     };
     [view, active] = m[p1 ?? ""] ?? [<Dashboard key="d" />, "admin"];
+  }
+
+  // Member pages that need a signed-in member
+  const gated = ["wallet", "bookings", "booking", "book", "checkout", "account"];
+  if (roleForRoute === "member" && gated.includes(p0 ?? "") && !s.signedIn) {
+    const raw = "/" + route.path.join("/") + (route.q.toString() ? "?" + route.q.toString() : "");
+    view = <SignInGate next={raw} />;
   }
 
   return (

@@ -74,5 +74,8 @@ export function seedState(): State {
     audit: [{ ts: `${today}T09:00:00`, actor: "System", action: "Prototype loaded with sample data" }],
     compare: [],
     seq,
+    signedIn: false,
+    tickets: [],
+    notifSeen: "",
   };
 }

@@ -4,6 +4,7 @@ import { useStore } from "@/lib/store";
 import { addDays, available, fmtDate, pts } from "@/lib/engine";
 import { go } from "@/lib/router";
 import { PHOTO_CREDITS } from "@/lib/photos";
+import { NotificationBell } from "./Notifications";
 import type { Role } from "@/lib/types";
 import { cx, Modal, Button } from "./ui";
 
@@ -22,6 +23,7 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
     { to: "/plans", label: t("membership"), key: "plans" },
     { to: "/wallet", label: t("wallet"), key: "wallet" },
     { to: "/bookings", label: t("myBookings"), key: "bookings" },
+    { to: "/help", label: t("help"), key: "help" },
   ];
   const hotelNav = [
     { to: "/partner", label: t("hp_requests"), key: "partner" },
@@ -36,6 +38,7 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
     { to: "/admin/hotels", label: "Hotels", key: "hotels" },
     { to: "/admin/payments", label: "Payments", key: "payments" },
     { to: "/admin/settlement", label: "Settlement", key: "asettlement" },
+    { to: "/admin/support", label: `Support${s.tickets.filter((k) => k.status !== "resolved").length ? ` (${s.tickets.filter((k) => k.status !== "resolved").length})` : ""}`, key: "support" },
     { to: "/admin/audit", label: "Activity log", key: "audit" },
   ];
   const nav = s.role === "member" ? memberNav : s.role === "hotel" ? hotelNav : adminNav;
@@ -127,9 +130,20 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2 md:ml-0">
-            {s.role === "member" && (
-              <button onClick={() => go("/wallet")} className="rounded-full bg-brand-800 px-3.5 py-1.5 text-xs font-semibold text-gold-200">
-                {isMember ? `${pts(available(s))} ${t("points")}` : t("notMember")}
+            {s.role === "member" && s.signedIn && (
+              <>
+                <button onClick={() => go("/wallet")} className="hidden rounded-full bg-brand-800 px-3.5 py-1.5 text-xs font-semibold text-gold-200 sm:block">
+                  {isMember ? `${pts(available(s))} ${t("points")}` : t("notMember")}
+                </button>
+                <NotificationBell />
+                <button onClick={() => go("/account")} className="grid h-9 w-9 place-items-center rounded-full bg-brand-800 text-xs font-semibold text-gold-200 ring-1 ring-gold-300 ring-offset-1" aria-label={t("account")}>
+                  {s.member.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}
+                </button>
+              </>
+            )}
+            {s.role === "member" && !s.signedIn && (
+              <button onClick={() => go("/signin")} className="rounded-full bg-brand-800 px-4 py-1.5 text-xs font-semibold text-gold-200">
+                {t("signIn")}
               </button>
             )}
             {s.role !== "admin" && (
@@ -202,6 +216,7 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
               <ul className="mt-3 space-y-2 text-sm">
                 <li>{s.lang === "hi" ? "WhatsApp सहायता (नंबर लॉन्च पर)" : "WhatsApp support (number at launch)"}</li>
                 <li>{s.lang === "hi" ? "हिंदी और अंग्रेज़ी में सहायता" : "Support in Hindi and English"}</li>
+                <li><button className="underline-offset-4 hover:underline" onClick={() => go("/help")}>{t("faqs")}</button></li>
                 <li><button className="underline-offset-4 hover:underline" onClick={() => go("/bookings")}>{t("myBookings")}</button></li>
               </ul>
             </div>

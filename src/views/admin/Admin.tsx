@@ -457,3 +457,58 @@ export function Audit() {
     </div>
   );
 }
+
+export function Support() {
+  const { s, act } = useStore();
+  const [reply, setReply] = useState<Record<string, string>>({});
+  const tone = { open: "amber", in_progress: "sky", resolved: "emerald" } as const;
+  return (
+    <div>
+      <PageTitle title="Support" sub="Member requests from the Help page. Replies go to the member by SMS, WhatsApp and in-app." />
+      {!s.tickets.length && <Notice tone="sky">No requests yet. Raise one from Member site → Help.</Notice>}
+      <div className="grid gap-3">
+        {s.tickets.map((k) => (
+          <Card key={k.id} className="p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2"><span className="font-mono text-sm font-bold">{k.id}</span><Badge tone={tone[k.status]}>{k.status.replace("_", " ")}</Badge></div>
+                <div className="mt-1 font-semibold">{k.subject}</div>
+                <div className="text-xs text-stone-500">{s.member.name} · {k.category}{k.bookingId ? ` · ${k.bookingId}` : ""} · {k.ts.replace("T", " ").slice(0, 16)}</div>
+              </div>
+              <select
+                className="rounded-full border border-gold-300 bg-white px-3 py-1.5 text-sm"
+                value={k.status}
+                onChange={(e) => act((d) => { const x = d.tickets.find((y) => y.id === k.id)!; x.status = e.target.value as typeof k.status; auditLog(d, ADMIN, `${k.id} marked ${x.status}`); })}
+                aria-label="Ticket status"
+              >
+                <option value="open">Open</option>
+                <option value="in_progress">In progress</option>
+                <option value="resolved">Resolved</option>
+              </select>
+            </div>
+            <p className="mt-3 rounded-xl bg-ivory p-3 text-sm text-stone-700">{k.message}</p>
+            {k.replies.map((r, i) => <p key={i} className="mt-2 text-sm"><b>{r.from}:</b> {r.text}</p>)}
+            <div className="mt-3 flex gap-2">
+              <input className={inputCls} placeholder="Write a reply" value={reply[k.id] ?? ""} onChange={(e) => setReply((x) => ({ ...x, [k.id]: e.target.value }))} />
+              <Button
+                disabled={!(reply[k.id] ?? "").trim()}
+                onClick={() => {
+                  const text = (reply[k.id] ?? "").trim();
+                  act((d) => {
+                    const x = d.tickets.find((y) => y.id === k.id)!;
+                    x.replies.push({ ts: nowTs(d), from: "MOS Support", text });
+                    if (x.status === "open") x.status = "in_progress";
+                    auditLog(d, OPS, `Replied to ${k.id}`);
+                  });
+                  setReply((x) => ({ ...x, [k.id]: "" }));
+                }}
+              >
+                Reply
+              </Button>
+            </div>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}

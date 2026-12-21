@@ -6,6 +6,7 @@ import { go, type Route } from "@/lib/router";
 import { Badge, Button, Card, cx, Notice, PageTitle, Stat, Table } from "@/components/ui";
 import type { LedgerType } from "@/lib/types";
 import { MemberCard } from "@/components/MemberCard";
+import { FaqList, faqs } from "./Help";
 import { Ico } from "@/components/art";
 
 type Product = "membership" | "topup" | "renewal";
@@ -58,7 +59,11 @@ export function Plans() {
           </Card>
         ))}
       </div>
-      <p className="mt-4 text-xs text-stone-500">
+      <section className="mt-14">
+        <h2 className="mb-4 text-3xl text-brand-800">{t("planFaq")}</h2>
+        <FaqList items={faqs(s).slice(0, 4)} />
+      </section>
+      <p className="mt-6 text-xs text-stone-500">
         {pts(rule(s, "single_night_points"))} {t("points")} = 1 {t("night")} · {pts(rule(s, "consecutive_points"))} {t("points")} / {t("night")} (2+ {t("nights")}).
       </p>
     </div>

@@ -20,7 +20,8 @@ const StoreCtx = createContext<Ctx | null>(null);
 function load(): State {
   try {
     const raw = typeof window !== "undefined" ? window.localStorage.getItem(KEY) : null;
-    if (raw) return JSON.parse(raw) as State;
+    // Older saved demos lack newer fields: fill them from the seed.
+    if (raw) return { ...seedState(), ...(JSON.parse(raw) as Partial<State>) } as State;
   } catch {
     /* storage unavailable: fall back to seed */
   }
