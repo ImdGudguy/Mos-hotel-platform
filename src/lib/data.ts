@@ -3,10 +3,42 @@ import type { City, Hotel, Rule, Bi } from "./types";
 // All hotels below are fictional sample data for the prototype.
 
 export const CITIES: City[] = [
-  { id: "varanasi", name: { en: "Varanasi", hi: "वाराणसी" }, tagline: { en: "Ghats, temples and the Ganga aarti", hi: "घाट, मंदिर और गंगा आरती" }, hue: 22 },
-  { id: "ayodhya", name: { en: "Ayodhya", hi: "अयोध्या" }, tagline: { en: "Shri Ram Janmabhoomi and the Saryu", hi: "श्री राम जन्मभूमि और सरयू" }, hue: 38 },
-  { id: "prayagraj", name: { en: "Prayagraj", hi: "प्रयागराज" }, tagline: { en: "Triveni Sangam and the Magh Mela", hi: "त्रिवेणी संगम और माघ मेला" }, hue: 200 },
-  { id: "lucknow", name: { en: "Lucknow", hi: "लखनऊ" }, tagline: { en: "Nawabi heritage and Awadhi food", hi: "नवाबी विरासत और अवधी खाना" }, hue: 330 },
+  { id: "varanasi", name: { en: "Varanasi", hi: "वाराणसी" }, tagline: { en: "Ghats, temples and the Ganga aarti", hi: "घाट, मंदिर और गंगा आरती" }, hue: 22,
+    story: { en: "One of the oldest living cities in the world, Kashi rises in stone steps from the Ganga. Mornings belong to boats and bells, evenings to the aarti.", hi: "दुनिया के सबसे पुराने जीवित शहरों में से एक, काशी गंगा से उठती पत्थर की सीढ़ियों का शहर है। सुबह नावों और घंटियों की, शाम आरती की।" },
+    highlights: [
+      { en: "Ganga aarti at Dashashwamedh Ghat", hi: "दशाश्वमेध घाट पर गंगा आरती" },
+      { en: "Kashi Vishwanath temple", hi: "काशी विश्वनाथ मंदिर" },
+      { en: "Sunrise boat ride along the ghats", hi: "घाटों पर सूर्योदय की नाव यात्रा" },
+      { en: "Sarnath, where the Buddha first taught", hi: "सारनाथ, जहां बुद्ध ने पहला उपदेश दिया" },
+    ],
+  },
+  { id: "ayodhya", name: { en: "Ayodhya", hi: "अयोध्या" }, tagline: { en: "Shri Ram Janmabhoomi and the Saryu", hi: "श्री राम जन्मभूमि और सरयू" }, hue: 38,
+    story: { en: "The birthplace of Shri Ram, on the banks of the Saryu. Temples, ghats and, at Deepotsav, a riverfront lit by lakhs of diyas.", hi: "सरयू के तट पर श्री राम की जन्मभूमि। मंदिर, घाट, और दीपोत्सव पर लाखों दीयों से जगमगाता नदी तट।" },
+    highlights: [
+      { en: "Shri Ram Janmabhoomi temple", hi: "श्री राम जन्मभूमि मंदिर" },
+      { en: "Ram ki Paidi on the Saryu", hi: "सरयू तट पर राम की पैड़ी" },
+      { en: "Hanuman Garhi", hi: "हनुमान गढ़ी" },
+      { en: "Kanak Bhawan", hi: "कनक भवन" },
+    ],
+  },
+  { id: "prayagraj", name: { en: "Prayagraj", hi: "प्रयागराज" }, tagline: { en: "Triveni Sangam and the Magh Mela", hi: "त्रिवेणी संगम और माघ मेला" }, hue: 200,
+    story: { en: "Where the Ganga and Yamuna meet the hidden Saraswati at the Triveni Sangam, and where millions gather for the Magh Mela and the Kumbh.", hi: "जहां त्रिवेणी संगम पर गंगा और यमुना अदृश्य सरस्वती से मिलती हैं, और जहां माघ मेले व कुंभ के लिए करोड़ों लोग आते हैं।" },
+    highlights: [
+      { en: "Boat ride to the Triveni Sangam", hi: "त्रिवेणी संगम तक नाव यात्रा" },
+      { en: "Magh Mela and Kumbh", hi: "माघ मेला और कुंभ" },
+      { en: "Anand Bhawan", hi: "आनंद भवन" },
+      { en: "Bade Hanuman ji temple", hi: "बड़े हनुमान जी मंदिर" },
+    ],
+  },
+  { id: "lucknow", name: { en: "Lucknow", hi: "लखनऊ" }, tagline: { en: "Nawabi heritage and Awadhi food", hi: "नवाबी विरासत और अवधी खाना" }, hue: 330,
+    story: { en: "The city of Nawabs, known for grand Awadhi architecture, its famous tehzeeb and some of India's finest kebabs and biryani.", hi: "नवाबों का शहर, अपनी भव्य अवधी वास्तुकला, मशहूर तहज़ीब और देश के बेहतरीन कबाब व बिरयानी के लिए जाना जाता है।" },
+    highlights: [
+      { en: "Bara Imambara and its Bhool Bhulaiya", hi: "बड़ा इमामबाड़ा और भूल भुलैया" },
+      { en: "Rumi Darwaza", hi: "रूमी दरवाज़ा" },
+      { en: "Awadhi food in Aminabad and Chowk", hi: "अमीनाबाद और चौक में अवधी खाना" },
+      { en: "An evening walk in Hazratganj", hi: "हज़रतगंज में शाम की सैर" },
+    ],
+  },
 ];
 
 export const AMENITIES: Record<string, Bi> = {

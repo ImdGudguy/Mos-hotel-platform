@@ -13,7 +13,7 @@ export function Button({ variant = "primary", size = "md", className, ...p }: Bt
     primary: "bg-brand-700 text-ivory shadow-[0_8px_20px_-10px_rgb(71_17_29/0.7)] hover:bg-brand-800 disabled:bg-stone-300 disabled:text-white disabled:shadow-none",
     secondary: "bg-white text-brand-800 border border-gold-300 hover:bg-gold-100/60 disabled:text-stone-400",
     ghost: "text-brand-700 hover:bg-brand-50",
-    gold: "bg-gradient-to-b from-gold-300 to-gold-400 text-brand-800 shadow-[0_8px_20px_-10px_rgb(169_130_63/0.8)] hover:from-gold-200 hover:to-gold-300",
+    gold: "shimmer text-brand-800 shadow-[0_10px_24px_-12px_rgb(169_130_63/0.9)]",
     danger: "bg-white text-rose-700 border border-rose-300 hover:bg-rose-50",
     success: "bg-emerald-600 text-white hover:bg-emerald-700",
   }[variant];
@@ -240,5 +240,34 @@ export function Verified({ light }: { light?: boolean }) {
       </svg>
       {s.lang === "hi" ? "MOS द्वारा सत्यापित" : "Verified by MOS"}
     </span>
+  );
+}
+
+// Gold ornamental divider: a small lotus between two fine rules.
+export function Ornament({ className, light }: { className?: string; light?: boolean }) {
+  const c = light ? "#dcbd7a" : "#c9a25a";
+  return (
+    <div className={cx("flex items-center justify-center gap-3", className)} aria-hidden>
+      <span className="h-px w-16 bg-gradient-to-r from-transparent sm:w-24" style={{ backgroundImage: `linear-gradient(90deg, transparent, ${c})` }} />
+      <svg viewBox="0 0 40 20" className="h-4 w-8" fill="none" stroke={c} strokeWidth="1.1">
+        <path d="M20 3c3 4 3 9 0 13-3-4-3-9 0-13z" />
+        <path d="M20 16c-4-1-8-4-9-8 4 0 7 3 9 8zM20 16c4-1 8-4 9-8-4 0-7 3-9 8z" />
+        <path d="M20 16c-6 0-11-2-14-6 5-1 10 1 14 6zM20 16c6 0 11-2 14-6-5-1-10 1-14 6z" opacity="0.6" />
+        <circle cx="20" cy="18.2" r="0.9" fill={c} />
+      </svg>
+      <span className="h-px w-16 sm:w-24" style={{ backgroundImage: `linear-gradient(90deg, ${c}, transparent)` }} />
+    </div>
+  );
+}
+
+// Section heading used across the member site.
+export function SectionHead({ eyebrow, title, sub, light, align = "center" }: { eyebrow?: string; title: ReactNode; sub?: ReactNode; light?: boolean; align?: "center" | "left" }) {
+  return (
+    <div className={cx("mb-10", align === "center" ? "text-center" : "")}>
+      {eyebrow && <div className={cx("eyebrow", light && "!text-gold-300")}>{eyebrow}</div>}
+      <h2 className={cx("mt-2 text-4xl sm:text-5xl", light ? "text-ivory" : "text-brand-800")}>{title}</h2>
+      {align === "center" && <Ornament className="mt-4" light={light} />}
+      {sub && <p className={cx("mx-auto mt-4 max-w-2xl font-light leading-relaxed", light ? "text-white/75" : "text-stone-600")}>{sub}</p>}
+    </div>
   );
 }

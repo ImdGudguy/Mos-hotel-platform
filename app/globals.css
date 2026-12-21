@@ -26,6 +26,10 @@
 html {
   -webkit-text-size-adjust: 100%;
 }
+html,
+body {
+  overflow-x: clip;
+}
 body {
   @apply text-stone-900 antialiased;
   background: var(--color-ivory);
@@ -131,3 +135,55 @@ h1 {
 @media (prefers-reduced-motion: reduce) {
   .reveal { opacity: 1; }
 }
+
+/* Full-bleed: break out of the centred column to the screen edges */
+.full-bleed {
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+}
+
+/* Fine film grain over dark photographic sections */
+.grain {
+  position: relative;
+  isolation: isolate;
+}
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.09;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  z-index: 1;
+}
+
+/* Gold foil shimmer on hover */
+.shimmer {
+  background-image: linear-gradient(110deg, #c9a25a 0%, #ead6a8 35%, #c9a25a 55%, #a9823f 100%);
+  background-size: 220% 100%;
+  background-position: 100% 0;
+  transition: background-position 0.9s ease, transform 0.2s ease;
+}
+.shimmer:hover {
+  background-position: 0 0;
+}
+
+/* Gold underline that draws in on hover */
+.link-draw {
+  background-image: linear-gradient(var(--color-gold-400), var(--color-gold-400));
+  background-size: 0 1px;
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  transition: background-size 0.4s ease;
+}
+.link-draw:hover {
+  background-size: 100% 1px;
+}
+
+/* Lightbox fade */
+@keyframes zoom-in {
+  from { opacity: 0; transform: scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+.zoom-in { animation: zoom-in 0.35s ease both; }

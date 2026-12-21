@@ -8,6 +8,8 @@ export interface City {
   name: Bi;
   tagline: Bi;
   hue: number; // placeholder art colour
+  story: Bi;
+  highlights: Bi[];
 }
 
 export interface RoomType {
