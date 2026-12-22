@@ -27,7 +27,7 @@ function notesFor(s: State): Note[] {
   for (const e of s.ledger.filter((x) => x.type === "expire")) out.push({ ts: e.ts, key: "n_expired", detail: `${pts(Math.abs(e.points))}`, link: "/wallet" });
   const soon = expiringSoon(s);
   if (soon > 0) out.push({ ts: `${s.today}T08:00:00`, key: "n_expiring", detail: `${pts(soon)}`, link: "/wallet" });
-  for (const k of s.tickets) for (const r of k.replies) out.push({ ts: r.ts, key: "n_ticket", detail: k.subject, link: "/help" });
+  for (const k of s.tickets.filter((x) => (x.owner ?? s.accountId) === s.accountId)) for (const r of k.replies) out.push({ ts: r.ts, key: "n_ticket", detail: k.subject, link: "/help" });
   return out.sort((a, b) => b.ts.localeCompare(a.ts)).slice(0, 30);
 }
 

@@ -95,3 +95,18 @@ All hotels, people and figures are fictional sample data.
 `android/` is a Capacitor wrapper around the same static site (`out/`). GitHub Actions builds a debug-signed APK on every push to `main` that touches app code (workflow "Android APK"), and you can also run it by hand from the Actions tab. The APK is attached to the run as `MOS-Stays-apk`.
 
 To build locally with Android Studio installed: `npm run build && npx cap sync android && cd android && ./gradlew assembleDebug`.
+
+## Test accounts
+
+Every login uses the code `123456`. No SMS is sent and there is no server: each account's data lives in the visitor's own browser. They are defined in `src/lib/accounts.ts`, and listed on the sign-in page.
+
+| Number | Who | Use it to test |
+|---|---|---|
+| 90000 00001 | Aman Sharma, new member | sign up, buy a plan, first booking, 7-day refund |
+| 90000 00002 | Anita Joshi, active member | wallet, free and late cancellation, rating, top-up |
+| 90000 00003 | Suresh Yadav, year ending | expiring points, early renewal, carry forward |
+| 90000 00004 | Farida Khan, expired | blocked booking, renewal |
+| 90000 00005 | Vikram Singh | waiting for a hotel, moved after a hotel failure |
+| 90000 00011 | Ganga Darshan Residency | hotel portal, accept or decline |
+| 90000 00012 | Kashi Vishram Inn | hotel portal, instant confirmation |
+| 90000 00021 | MOS Admin | admin panel |

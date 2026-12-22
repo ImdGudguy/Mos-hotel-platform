@@ -63,7 +63,7 @@ export function seedState(): State {
     lang: "en",
     role: "member",
     activeHotelId: "h-vns-1",
-    member: { name: "Aman Sharma", phone: "+91 98765 43210", email: "aman@example.com", membership: null },
+    member: { name: "Aman Sharma", phone: "+91 90000 00001", email: "aman@example.com", membership: null },
     lots: [],
     ledger: [],
     bookings,
@@ -78,6 +78,9 @@ export function seedState(): State {
     compare: [],
     seq,
     signedIn: false,
+    accountId: "9000000001",
+    parked: {},
+    staff: null,
     tickets: [],
     notifSeen: "",
   };

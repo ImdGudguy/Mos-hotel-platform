@@ -29,13 +29,13 @@ function HotelHeader() {
       <HotelArt hotel={h} className="absolute inset-0" />
       <div className="absolute inset-0 bg-gradient-to-r from-[#0b2012]/92 via-[#0f2c19]/70 to-[#0f2c19]/30" />
       <div className="relative p-5 text-white sm:p-7">
-        <label className="block max-w-xs">
+        {s.staff?.hotelId === h.id ? <h1 className="text-3xl sm:text-4xl">{b(h.name)}</h1> : <><label className="block max-w-xs">
           <span className="mb-1 block text-xs font-semibold text-white/70">{t("hp_hotel")}</span>
           <select className="w-full rounded-xl border-0 bg-white/15 px-3 py-2 text-base font-bold text-white [&>option]:text-stone-900" value={s.activeHotelId} onChange={(e) => act((d) => void (d.activeHotelId = e.target.value))}>
             {s.hotels.filter((x) => x.status === "active").map((x) => <option key={x.id} value={x.id}>{b(x.name)}</option>)}
           </select>
         </label>
-        <p className="mt-1 text-xs text-white/60">Prototype only: a real hotel login sees only its own property.</p>
+        <p className="mt-1 text-xs text-white/60">Prototype only: a real hotel login sees only its own property.</p></>}
         <div className="mt-5 grid grid-cols-3 gap-2 sm:max-w-lg sm:gap-3">
           {[
             { n: String(pending), l: t("hp_requests"), icon: "clock", hot: pending > 0 },

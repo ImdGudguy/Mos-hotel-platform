@@ -717,7 +717,7 @@ export function Support() {
               <div>
                 <div className="flex items-center gap-2"><span className="font-mono text-sm font-bold">{k.id}</span><Badge tone={tone[k.status]}>{k.status.replace("_", " ")}</Badge></div>
                 <div className="mt-1 font-semibold">{k.subject}</div>
-                <div className="text-xs text-stone-500">{s.member.name} · {k.category}{k.bookingId ? ` · ${k.bookingId}` : ""} · {k.ts.replace("T", " ").slice(0, 16)}</div>
+                <div className="text-xs text-stone-500">{k.from ?? s.member.name} · {k.category}{k.bookingId ? ` · ${k.bookingId}` : ""} · {k.ts.replace("T", " ").slice(0, 16)}</div>
               </div>
               <select
                 className="rounded-full border border-gold-300 bg-white px-3 py-1.5 text-sm"

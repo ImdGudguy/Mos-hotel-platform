@@ -74,6 +74,7 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
   const switchRole = (r: Role) => {
     act((d) => {
       d.role = r;
+      d.staff = null; // the demo switch is not a login
       d.lang = r === "hotel" ? "hi" : "en"; // Hotel portal defaults to Hindi (Section 7)
     });
     go(ROLE_HOME[r]);
@@ -127,6 +128,11 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
             {s.role === "member" && !s.signedIn && (
               <button onClick={() => go("/signin")} className="whitespace-nowrap rounded-[2px] bg-gold-400 px-4 py-2 text-sm font-medium text-brand-900 transition hover:bg-gold-200">
                 {t("signIn")}
+              </button>
+            )}
+            {s.role !== "member" && (
+              <button onClick={() => { act((d) => void (d.staff = null)); go("/signin"); }} className="whitespace-nowrap px-2 py-2 text-sm font-medium text-white/85 hover:text-white">
+                {s.staff ? (s.role === "hotel" ? (s.lang === "hi" ? "साइन आउट" : "Sign out") : "Sign out") : s.lang === "hi" ? "साइन इन" : "Sign in"}
               </button>
             )}
             {s.role !== "admin" && (
@@ -293,7 +299,7 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
           className="mt-4 w-full"
           onClick={() => {
             reset();
-            try { localStorage.removeItem("mos-keys"); localStorage.removeItem("mos-nights"); } catch {}
+            try { localStorage.removeItem("mos-keys"); for (const k of Object.keys(localStorage)) if (k.startsWith("mos-nights")) localStorage.removeItem(k); } catch {}
             setDemoOpen(false);
             go("/");
           }}

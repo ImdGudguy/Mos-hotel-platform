@@ -115,6 +115,7 @@ export function Help() {
   const [bookingId, setBookingId] = useState("");
   const [sent, setSent] = useState(false);
   const mine = s.bookings.filter((x) => x.memberId === "me");
+  const myTickets = s.tickets.filter((x) => (x.owner ?? s.accountId) === s.accountId);
 
   return (
     <div className="space-y-12">
@@ -145,7 +146,7 @@ export function Help() {
                 onSubmit={(e) => {
                   e.preventDefault();
                   act((d: State) => {
-                    d.tickets.unshift({
+                    d.tickets.unshift({ owner: d.accountId, from: d.member.name,
                       id: nextId(d, "TKT"), ts: nowTs(d), category, subject: subject.trim(), message: message.trim(),
                       bookingId: bookingId || undefined, status: "open", replies: [],
                     });
@@ -175,11 +176,11 @@ export function Help() {
             </Card>
           )}
 
-          {s.tickets.length > 0 && (
+          {myTickets.length > 0 && (
             <div className="mt-8">
               <h3 className="mb-3 font-display text-2xl text-brand-800">{t("myTickets")}</h3>
               <div className="space-y-3">
-                {s.tickets.map((k) => (
+                {myTickets.map((k) => (
                   <Card key={k.id} className="p-4">
                     <div className="flex items-start justify-between gap-3">
                       <div>

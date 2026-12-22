@@ -206,9 +206,9 @@ function NightRiver({ nights, held }: { nights: number; held: number }) {
   const [gone, setGone] = useState(0);
   useEffect(() => {
     try {
-      const was = Number(localStorage.getItem("mos-nights") ?? nights);
+      const was = Number(localStorage.getItem(`mos-nights-${s.accountId}`) ?? nights);
       if (was > nights && s.member.membership?.status === "active") setGone(Math.min(3, was - nights));
-      localStorage.setItem("mos-nights", String(nights));
+      localStorage.setItem(`mos-nights-${s.accountId}`, String(nights));
     } catch {}
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

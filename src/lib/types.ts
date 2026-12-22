@@ -152,6 +152,8 @@ export interface Ticket {
   id: string;
   ts: string;
   category: "booking" | "payment" | "points" | "hotel" | "other";
+  owner?: string; // account (phone) that raised it
+  from?: string; // name shown to the MOS team
   subject: string;
   message: string;
   bookingId?: string;
@@ -201,6 +203,9 @@ export interface State {
   compare: string[]; // hotel ids
   seq: number;
   signedIn: boolean;
+  accountId: string; // phone number of the member whose data is loaded
+  parked: Record<string, { member: Member; lots: PointLot[]; ledger: LedgerEntry[]; compare: string[]; notifSeen: string }>; // other members, by phone
+  staff: null | { name: string; phone: string; hotelId?: string }; // signed-in hotel or admin login
   tickets: Ticket[];
   notifSeen: string; // ISO timestamp of the last time the bell was opened
 }

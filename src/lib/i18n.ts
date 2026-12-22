@@ -66,7 +66,7 @@ export const T = {
   mobile: { en: "Mobile number", hi: "मोबाइल नंबर" },
   sendOtp: { en: "Send OTP", hi: "OTP भेजें" },
   enterOtp: { en: "Enter the 6-digit OTP sent by SMS", hi: "SMS से आया 6 अंकों का OTP डालें" },
-  otpDemo: { en: "Demo: any 6 digits work. The live site sends a real OTP by SMS.", hi: "डेमो: कोई भी 6 अंक चलेंगे। असली साइट पर SMS से OTP आएगा।" },
+  otpDemo: { en: "Demo: the code is 123456. The live site sends a real OTP by SMS.", hi: "डेमो: कोड 123456 है। असली साइट पर SMS से OTP आएगा।" },
   verify: { en: "Verify and continue", hi: "सत्यापित करें और आगे बढ़ें" },
   resend: { en: "Resend OTP", hi: "OTP दोबारा भेजें" },
   changeNumber: { en: "Change number", hi: "नंबर बदलें" },

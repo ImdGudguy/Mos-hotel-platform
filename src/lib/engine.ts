@@ -362,7 +362,30 @@ function restorePart(s: State, b: Booking, amount: number, note: string, actor: 
   b.holds = [];
 }
 
+// Runs a change against the wallet of the member who owns the booking, even
+// when a different member is the one currently loaded.
+function asOwner(s: State, b: Booking, fn: () => void) {
+  const key = b.memberId.startsWith("acc-") ? b.memberId.slice(4) : "";
+  const p = key && s.parked?.[key];
+  if (!p) return fn();
+  const mine = { member: s.member, lots: s.lots, ledger: s.ledger };
+  Object.assign(s, { member: p.member, lots: p.lots, ledger: p.ledger });
+  b.memberId = "me";
+  try {
+    fn();
+  } finally {
+    Object.assign(p, { member: s.member, lots: s.lots, ledger: s.ledger });
+    b.memberId = `acc-${key}`;
+    Object.assign(s, mine);
+  }
+}
+
 export function setBookingStatus(s: State, id: string, to: BookingStatus, actor: string, note?: string) {
+  const owned = s.bookings.find((x) => x.id === id);
+  if (owned) asOwner(s, owned, () => applyStatus(s, id, to, actor, note));
+}
+
+function applyStatus(s: State, id: string, to: BookingStatus, actor: string, note?: string) {
   const b = s.bookings.find((x) => x.id === id);
   if (!b) return;
   const from = b.status;
