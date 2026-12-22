@@ -1,4 +1,5 @@
 "use client";
+import { KeyMoment } from "@/components/KeyMoment";
 import { useState } from "react";
 import { useRunAct, useStore } from "@/lib/store";
 import { CITIES } from "@/lib/data";
@@ -147,6 +148,16 @@ export function MyBookings() {
   );
 }
 
+const keyGiven = (id: string, mark?: boolean) => {
+  try {
+    const seen: string[] = JSON.parse(localStorage.getItem("mos-keys") ?? "[]");
+    if (mark && !seen.includes(id)) localStorage.setItem("mos-keys", JSON.stringify([...seen, id]));
+    return seen.includes(id);
+  } catch {
+    return false;
+  }
+};
+
 export function BookingDetail({ route }: { route: Route }) {
   const { s, t, b } = useStore();
   const run = useRunAct();
@@ -155,6 +166,10 @@ export function BookingDetail({ route }: { route: Route }) {
   const [stars, setStars] = useState(0);
   const [review, setReview] = useState("");
   const bk = s.bookings.find((x) => x.id === route.path[1]);
+  // The key is handed over once: right after an instant confirmation, or the
+  // first time the member opens a booking the hotel has since confirmed.
+  const [ceremony, setCeremony] = useState(() => bk?.status === "confirmed" && bk.memberId === "me" && !keyGiven(bk.id));
+  const closeKey = () => { if (bk) keyGiven(bk.id, true); setCeremony(false); };
   if (!bk) return <Notice tone="rose">Booking not found.</Notice>;
   const h = s.hotels.find((y) => y.id === bk.hotelId)!;
   const room = h.rooms.find((r) => r.id === bk.roomTypeId)!;
@@ -172,6 +187,7 @@ export function BookingDetail({ route }: { route: Route }) {
       {isNew && bk.status === "confirmed" && (
         <div className="mb-4"><Notice tone="emerald"><b>{t("confirmedInstant")}.</b> {t("confirmedInstantSub")}</Notice></div>
       )}
+      {ceremony && <KeyMoment booking={bk} hotel={h} onClose={closeKey} />}
       {bk.fundedBy === "mos" && <div className="mb-4"><Notice tone="sky">{t("movedByMos")}</Notice></div>}
       <Card className="overflow-hidden">
         <div className="relative h-44 text-white">
@@ -199,7 +215,7 @@ export function BookingDetail({ route }: { route: Route }) {
         </div>
         {bk.status === "confirmed" && (
           <div className="border-t border-stone-200 p-5">
-            <Button variant="secondary" onClick={() => setPdfNote(true)}>{t("downloadVoucher")}</Button>
+            <div className="flex flex-wrap gap-3"><Button variant="secondary" onClick={() => setPdfNote(true)}>{t("downloadVoucher")}</Button><Button variant="ghost" onClick={() => setCeremony(true)}>{b({ en: "See my key again", hi: "चाबी फिर से देखें" })}</Button></div>
             {pdfNote && <p className="mt-2 text-xs text-stone-500">Prototype: the live site generates a PDF voucher here and sends it by SMS, WhatsApp and email.</p>}
           </div>
         )}

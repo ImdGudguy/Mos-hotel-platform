@@ -26,6 +26,7 @@ export const T = {
   doorsSub: { en: "Your membership opens every partner hotel in all four.", hi: "आपकी सदस्यता चारों शहरों के हर पार्टनर होटल का दरवाज़ा खोलती है।" },
   riverHint: { en: "Tap the water to float a diya.", hi: "पानी को छूकर एक दीया बहाएं।" },
   riverAlt: { en: "Lit diyas floating down a dark river", hi: "अंधेरी नदी में बहते जलते दीये" },
+  yourRatingLabel: { en: "Member rating", hi: "सदस्य रेटिंग" },
   howItWorks: { en: "How it works", hi: "यह कैसे काम करता है" },
   step1: { en: "Join for ₹10,000 + GST and get 15,000 points for 365 days.", hi: "₹10,000 + GST में सदस्य बनें और 365 दिन के लिए 15,000 पॉइंट्स पाएं।" },
   step2: { en: "Compare partner hotels and check live availability for your dates.", hi: "पार्टनर होटलों की तुलना करें और अपनी तारीखों पर उपलब्धता देखें।" },

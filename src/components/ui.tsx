@@ -216,7 +216,7 @@ export function Table({ head, rows, empty, stack }: { head: ReactNode[]; rows: R
 export function Verified({ light }: { light?: boolean }) {
   const { s } = useStore();
   return (
-    <span className={cx("inline-flex items-center gap-1 rounded-[2px] px-2 py-1 text-xs font-medium", light ? "bg-white/90 text-brand-800 backdrop-blur" : "text-brand-700 !px-0")}>
+    <span className={cx("inline-flex items-center gap-1 rounded-[2px] px-2 py-1 text-xs font-medium", light ? "bg-white/90 text-brand-800" : "text-brand-700 !px-0")}>
       <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 text-gold-500" fill="currentColor" aria-hidden>
         <path d="M12 2l2.4 2.1 3.2-.3.9 3.1 2.8 1.6-1.1 3 1.1 3-2.8 1.6-.9 3.1-3.2-.3L12 22l-2.4-2.1-3.2.3-.9-3.1-2.8-1.6 1.1-3-1.1-3 2.8-1.6.9-3.1 3.2.3z" />
         <path d="M8.5 12.2l2.3 2.3 4.7-4.8" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />

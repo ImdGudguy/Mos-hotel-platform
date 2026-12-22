@@ -5,6 +5,7 @@ import { useStore } from "@/lib/store";
 import { addDays, available, fmtDate, pts } from "@/lib/engine";
 import { go } from "@/lib/router";
 import { PHOTO_CREDITS } from "@/lib/photos";
+import { toggleSound, useSound } from "@/lib/sound";
 import { NotificationBell } from "./Notifications";
 import type { Role } from "@/lib/types";
 import { cx, Modal, Button } from "./ui";
@@ -17,6 +18,7 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
   const [policy, setPolicy] = useState<string | null>(null);
   const isMember = s.member.membership?.status === "active";
   const home = s.role === "member" && active === "home";
+  const sound = useSound();
   // Over the home photo the header is clear until you scroll.
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -103,6 +105,14 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
             <button onClick={() => setDemoOpen(true)} className="rounded-[2px] border border-gold-400/60 px-2.5 py-1.5 text-xs font-medium text-gold-200 transition hover:border-gold-300 hover:bg-white/10" aria-label="Demo controls: switch view, date and reset">
               Demo
             </button>
+            {s.role === "member" && (
+              <button onClick={toggleSound} aria-pressed={sound} aria-label={sound ? "Turn sound off" : "Turn sound on"} title={sound ? "Turn sound off" : "Turn sound on"} className="grid h-9 w-8 place-items-center text-white/85 hover:text-white">
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M4 9.5v5h3.500L12 18.500v-13L7.500 9.500z" />
+                  {sound ? <path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11" className="text-gold-300" stroke="currentColor" /> : <path d="M16 9.500l5 5M21 9.500l-5 5" />}
+                </svg>
+              </button>
+            )}
             {s.role === "member" && s.signedIn && (
               <>
                 <button onClick={() => go("/wallet")} className="hidden px-2 py-1.5 text-sm font-medium text-gold-200 lg:block">
@@ -175,7 +185,7 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
 
       {s.role !== "admin" && (
         <nav
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-gold-200/70 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur sm:hidden"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-gold-200/70 bg-white pb-[env(safe-area-inset-bottom)] sm:hidden"
           aria-label="Main"
         >
           <div className="flex">
@@ -283,6 +293,7 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
           className="mt-4 w-full"
           onClick={() => {
             reset();
+            try { localStorage.removeItem("mos-keys"); localStorage.removeItem("mos-nights"); } catch {}
             setDemoOpen(false);
             go("/");
           }}

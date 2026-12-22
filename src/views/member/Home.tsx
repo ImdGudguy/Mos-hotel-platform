@@ -5,9 +5,11 @@ import { CITIES } from "@/lib/data";
 import { addDays, inr, pts, rule } from "@/lib/engine";
 import { go, qs } from "@/lib/router";
 import { Button, cx, Field, inputCls, PhotoImg } from "@/components/ui";
-import { calm, Embers, range, River, Tilt, useCount, useScroll } from "@/components/motion";
+import { calm, Embers, River, Tilt, useCount } from "@/components/motion";
 import { CITY_PHOTOS, HERO_PHOTO } from "@/lib/photos";
 import { CityScene, Ico, VaranasiScene } from "@/components/art";
+import { KashiDay } from "@/components/KashiDay";
+import { play } from "@/lib/sound";
 import { Doorman, type Pose } from "@/components/Doorman";
 import { MemberCard } from "@/components/MemberCard";
 
@@ -76,19 +78,16 @@ function Hero() {
   const isMember = s.member.membership?.status === "active";
   const [intro] = useState(() => !introSeen);
   const [drawing, setDrawing] = useState(intro);
-  const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     introSeen = true;
-    const id = setTimeout(() => setDrawing(false), 3300); // hands the clip shape back to scrolling
+    const id = setTimeout(() => setDrawing(false), 3300); // drops the opening styles
     return () => clearTimeout(id);
   }, []);
-  // Scrolling away closes the photo back into the arch of the logo.
-  useScroll(ref, (el, r, vh) => el.style.setProperty("--p", calm() ? "0" : range(-r.top, 0, vh * 0.85).toFixed(4)));
   const d = intro ? 2.3 : 0.1;
   return (
-    <section ref={ref} className={cx("relative overflow-hidden bg-night text-white", drawing && "intro")}>
-      <div className="hero-photo absolute inset-0 will-change-[clip-path]">
-        <div className="absolute inset-0">
+    <section className={cx("relative overflow-hidden bg-night text-white", drawing && "intro")}>
+      <div className="hero-photo absolute inset-0">
+        <div className="hero-drift absolute inset-0">
           <PhotoImg photo={HERO_PHOTO} w={2600} sizes="100vw" eager fallback={<VaranasiScene title="Varanasi ghats at dusk" align="bottom" />} />
         </div>
         <div className="absolute inset-0 bg-[linear-gradient(90deg,rgb(8_23_13/0.82),rgb(8_23_13/0.35)_55%,transparent_80%)] max-md:bg-[linear-gradient(0deg,rgb(8_23_13/0.7),rgb(8_23_13/0.62)_70%,transparent_88%)]" />
@@ -154,6 +153,7 @@ function CityDoor({ cityId, open, onPoint, onLeave }: { cityId: string; open: bo
         <div className="relative">
           <div className="arch door relative h-[112vw] max-h-[600px] bg-[#06110a] lg:h-[50vh]">
             <div className="door-photo absolute inset-0"><PhotoImg photo={CITY_PHOTOS[c.id].card} w={1600} sizes="(max-width: 1024px) 100vw, 30vw" fallback={<CityScene cityId={c.id} />} /></div>
+            <div className={cx("absolute inset-0 bg-night transition-opacity duration-1000", isOpen ? "opacity-0" : "opacity-60")} aria-hidden />
             <div className="leaf leaf-l" aria-hidden><span className="knob right-[7%]" /></div>
             <div className="leaf leaf-r" aria-hidden><span className="knob left-[7%]" /></div>
           </div>
@@ -220,6 +220,7 @@ function CityDoors() {
     };
     if (point !== null) {
       setOpen(point);
+      play("door");
       walk(point, true);
     } else {
       setOpen(null);
@@ -265,12 +266,16 @@ function CardStory() {
   const full = rule(s, "membership_points"), night = rule(s, "single_night_points");
   const [step, setStep] = useState(0);
   const ref = useRef<HTMLDivElement>(null);
-  useScroll(ref, (el, _r, vh) => {
-    const items = [...el.querySelectorAll<HTMLElement>("[data-step]")];
-    let k = 0;
-    items.forEach((x, i) => { if (x.getBoundingClientRect().top < vh * 0.62) k = i + 1; });
-    setStep(k);
-  });
+  useEffect(() => {
+    const items = [...ref.current!.querySelectorAll<HTMLElement>("[data-step]")];
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      const i = items.indexOf(e.target as HTMLElement);
+      if (e.isIntersecting) setStep(i + 1);
+      else if (i === 0 && e.boundingClientRect.top > 0) setStep(0);
+    }), { rootMargin: "-50% 0px -42% 0px" });
+    items.forEach((x) => io.observe(x));
+    return () => io.disconnect();
+  }, []);
   const balance = useCount(step === 0 ? 0 : step < 3 ? full : full - night);
   const turn = ["rotateY(-32deg) rotateX(14deg) rotateZ(-7deg)", "rotateY(-14deg) rotateX(8deg) rotateZ(-4deg)", "rotateY(16deg) rotateX(6deg) rotateZ(4deg)", "rotateY(0) rotateX(0) rotateZ(0)"][step];
   const steps = [t("step1"), t("step2"), t("step3")];
@@ -311,6 +316,7 @@ export function Home() {
     <div>
       <Hero />
       <CityDoors />
+      <KashiDay />
       <CardStory />
 
       <section className="bg-ivory">

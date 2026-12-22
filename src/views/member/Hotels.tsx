@@ -235,8 +235,8 @@ function Lightbox({ hotel, start, onClose }: { hotel: Hotel; start: number; onCl
         <div key={it.key} className="zoom-in relative aspect-[4/3] w-full max-w-5xl overflow-hidden rounded-xl sm:aspect-[16/10]">
           <HotelArt hotel={hotel} variant={it.variant} offset={it.offset} className="h-full" w={2000} sizes="(max-width: 640px) 100vw, 75vw" />
         </div>
-        <button onClick={() => step(-1)} className="absolute left-2 top-1/2 hidden h-12 w-12 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-2xl ring-1 ring-white/20 backdrop-blur transition hover:bg-white/20 sm:grid sm:left-6" aria-label={t("prevPhoto")}>‹</button>
-        <button onClick={() => step(1)} className="absolute right-2 top-1/2 hidden h-12 w-12 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-2xl ring-1 ring-white/20 backdrop-blur transition hover:bg-white/20 sm:grid sm:right-6" aria-label={t("nextPhoto")}>›</button>
+        <button onClick={() => step(-1)} className="absolute left-2 top-1/2 hidden h-12 w-12 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-2xl ring-1 ring-white/20 transition hover:bg-white/20 sm:grid sm:left-6" aria-label={t("prevPhoto")}>‹</button>
+        <button onClick={() => step(1)} className="absolute right-2 top-1/2 hidden h-12 w-12 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-2xl ring-1 ring-white/20 transition hover:bg-white/20 sm:grid sm:right-6" aria-label={t("nextPhoto")}>›</button>
       </div>
       <div className="flex justify-center gap-2 overflow-x-auto px-4 py-4 sm:py-6">
         {items.map((x, n) => (
@@ -313,7 +313,7 @@ export function HotelDetail({ route }: { route: Route }) {
             {gallery.map((g, n) => (
               <button key={g.key} onClick={() => setShown(n)} className="relative h-[62svh] w-full shrink-0 snap-center" aria-label={`${t("photo")} ${n + 1}`}>
                 <HotelArt hotel={h} variant={g.variant} offset={g.offset} className="h-full" w={1200} sizes="100vw" />
-                <span className="absolute bottom-4 right-4 rounded-full bg-black/45 px-3 py-1 text-xs text-white backdrop-blur">{n + 1} / {gallery.length}</span>
+                <span className="absolute bottom-4 right-4 rounded-full bg-black/45 px-3 py-1 text-xs text-white">{n + 1} / {gallery.length}</span>
               </button>
             ))}
           </div>
@@ -328,7 +328,7 @@ export function HotelDetail({ route }: { route: Route }) {
           </div>
           <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/45 to-transparent" />
           <div className="absolute inset-x-0 top-0 mx-auto flex max-w-6xl items-center justify-between px-4 py-4">
-            <button onClick={backToSearch} className="rounded-full bg-white/90 px-4 py-2 text-sm font-semibold text-brand-800 shadow backdrop-blur transition hover:bg-white">← {t("back")}</button>
+            <button onClick={backToSearch} className="rounded-full bg-white/90 px-4 py-2 text-sm font-semibold text-brand-800 shadow transition hover:bg-white">← {t("back")}</button>
           </div>
           <div className="absolute inset-x-0 bottom-0 mx-auto hidden max-w-6xl justify-end px-4 pb-5 sm:flex">
             <button onClick={() => setShown(0)} className="flex items-center gap-2 rounded-full bg-white/95 px-5 py-2.5 text-sm font-semibold text-brand-800 shadow-lg ring-1 ring-gold-200 transition hover:bg-white">
@@ -462,7 +462,7 @@ export function HotelDetail({ route }: { route: Route }) {
       </div>
 
       {/* Phone and tablet: booking bar above the tab bar */}
-      <div className="fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-30 border-t border-gold-200 bg-white/95 px-4 py-3 backdrop-blur sm:bottom-0 lg:hidden">
+      <div className="fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-30 border-t border-gold-200 bg-white/95 px-4 py-3 sm:bottom-0 lg:hidden">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
           <div>
             <div className="text-xs text-stone-500">{t("fromPts")}</div>
@@ -500,7 +500,7 @@ export function Compare({ route }: { route: Route }) {
     [t("category"), (h) => t(h.category)],
     [t("distance"), (h) => `${h.distanceKm} km · ${b(h.landmark)}`],
     [t("pointsPerNight"), (h) => `${pts(priceFor(h).perNight)} (${pts(priceFor(h).points)} ${t("forStay")})`],
-    ["★", (h) => `${h.rating.avg.toFixed(1)} (${h.rating.count})`],
+    [t("yourRatingLabel"), (h) => `${h.rating.avg.toFixed(1)} (${h.rating.count})`],
     [t("instantConfirm"), (h) => (instantFor(s, h) ? "✓" : "–")],
     [t("available"), (h) => (hotelAvailable(s, h, p.checkIn, p.checkOut, p.guests) ? `✓ ${t("available")}` : t("soldOut"))],
     [t("roomTypes"), (h) => h.rooms.map((r) => b(r.name)).join(", ")],

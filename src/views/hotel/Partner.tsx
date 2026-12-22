@@ -31,7 +31,7 @@ function HotelHeader() {
       <div className="relative p-5 text-white sm:p-7">
         <label className="block max-w-xs">
           <span className="mb-1 block text-xs font-semibold text-white/70">{t("hp_hotel")}</span>
-          <select className="w-full rounded-xl border-0 bg-white/15 px-3 py-2 text-base font-bold text-white backdrop-blur [&>option]:text-stone-900" value={s.activeHotelId} onChange={(e) => act((d) => void (d.activeHotelId = e.target.value))}>
+          <select className="w-full rounded-xl border-0 bg-white/15 px-3 py-2 text-base font-bold text-white [&>option]:text-stone-900" value={s.activeHotelId} onChange={(e) => act((d) => void (d.activeHotelId = e.target.value))}>
             {s.hotels.filter((x) => x.status === "active").map((x) => <option key={x.id} value={x.id}>{b(x.name)}</option>)}
           </select>
         </label>
@@ -42,7 +42,7 @@ function HotelHeader() {
             { n: String(arrivals), l: t("hp_arrivals"), icon: "bed", hot: false },
             { n: inr(due), l: t("hp_due"), icon: "card", hot: false },
           ].map((x) => (
-            <div key={x.l} className={cx("rounded-2xl p-3 backdrop-blur", x.hot ? "bg-gold-400/25 ring-1 ring-gold-300/60" : "bg-white/10")}>
+            <div key={x.l} className={cx("rounded-2xl p-3", x.hot ? "bg-gold-400/25 ring-1 ring-gold-300/60" : "bg-white/10")}>
               <Ico name={x.icon} className="h-4 w-4 text-white/80" />
               <div className="mt-1 text-xl font-extrabold tabular-nums sm:text-2xl">{x.n}</div>
               <div className="line-clamp-2 text-xs leading-tight text-white/75">{x.l}</div>

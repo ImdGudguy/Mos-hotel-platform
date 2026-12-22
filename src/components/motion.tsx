@@ -48,9 +48,11 @@ function useCanvas(ref: RefObject<HTMLCanvasElement | null>, make: (w: () => num
     if (!c) return;
     const g = c.getContext("2d");
     if (!g) return;
-    let W = 0, H = 0, raf = 0, last = 0, on = false;
+    let W = 0, H = 0, raf = 0, last = 0, on = false, quality = 1, slow = 0, seen = 0, scrolled = 0;
+    const onScroll = () => { scrolled = performance.now(); };
+    window.addEventListener("scroll", onScroll, { passive: true });
     const size = () => {
-      const d = Math.min(1.5, window.devicePixelRatio || 1);
+      const d = Math.min(1, window.devicePixelRatio || 1) * quality;
       W = c.clientWidth; H = c.clientHeight;
       c.width = W * d; c.height = H * d;
       g.setTransform(d, 0, 0, d, 0, 0);
@@ -58,8 +60,13 @@ function useCanvas(ref: RefObject<HTMLCanvasElement | null>, make: (w: () => num
     size();
     const draw = make(() => W, () => H);
     const frame = (now: number) => {
-      const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+      // 30 pictures a second is plenty for drifting lamps; fewer while the page is moving, so scrolling comes first.
+      if (now - last < (now - scrolled < 140 ? 78 : 30)) { raf = requestAnimationFrame(frame); return; }
+      const gap = now - last, dt = Math.min(0.05, gap / 1000 || 0.016);
       last = now;
+      // Too many slow frames: draw at a lower resolution, once or twice at most.
+      if (gap < 200) { seen++; if (gap > 48 && now - scrolled > 400) slow++; }
+      if (seen >= 50) { if (slow > 20 && quality > 0.5) { quality -= 0.25; size(); } seen = slow = 0; }
       g.clearRect(0, 0, W, H);
       draw(g, dt, now / 1000);
       if (on && !calm()) raf = requestAnimationFrame(frame);
@@ -72,7 +79,7 @@ function useCanvas(ref: RefObject<HTMLCanvasElement | null>, make: (w: () => num
       if (on) raf = requestAnimationFrame(frame);
     });
     io.observe(c);
-    return () => { on = false; cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); };
+    return () => { on = false; window.removeEventListener("scroll", onScroll); cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 }
@@ -94,26 +101,27 @@ function glow(rgb: string, r = 64) {
 
 // Sparks rising from the aarti flames in the hero photo.
 export function Embers({ className }: { className?: string }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useCanvas(ref, (w, h) => {
-    const spark = glow("255,176,74", 32);
-    const born = (y?: number) => ({ x: w() * (0.12 + Math.random() * 0.86), y: y ?? h() * (0.7 + Math.random() * 0.35), v: 16 + Math.random() * 34, s: 2 + Math.random() * 6, k: Math.random() * 9, a: 0.35 + Math.random() * 0.6 });
-    const ps = Array.from({ length: w() < 700 ? 20 : 44 }, () => born(Math.random() * h()));
-    return (g, dt, t) => {
-      g.globalCompositeOperation = "lighter";
-      ps.forEach((p, i) => {
-        p.y -= p.v * dt;
-        p.x += Math.sin(t * 0.9 + p.k) * 12 * dt;
-        if (p.y < -20) ps[i] = born();
-        const life = clamp(p.y / (h() * 0.75));
-        g.globalAlpha = p.a * life * (0.65 + 0.35 * Math.sin(t * 5 + p.k * 7));
-        const r = p.s * 2;
-        g.drawImage(spark, p.x - r, p.y - r, r * 2, r * 2);
-      });
-      g.globalAlpha = 1;
-    };
-  });
-  return <canvas ref={ref} className={className} aria-hidden />;
+  const ref = useRest<HTMLDivElement>();
+  return (
+    <div ref={ref} className={"pointer-events-none overflow-hidden " + (className ?? "")} aria-hidden>
+      {Array.from({ length: 18 }, (_, i) => (
+        <span key={i} className={"spark" + (i > 9 ? " max-md:hidden" : "")} style={{ left: `${(i * 37 + 11) % 97}%`, "--s": 0.7 + ((i * 7) % 5) * 0.35, "--dx": `${((i * 29) % 90) - 45}px`, animationDuration: `${8 + ((i * 5) % 8)}s`, animationDelay: `${-((i * 13) % 14)}s` } as React.CSSProperties} />
+      ))}
+    </div>
+  );
+}
+
+// Pauses every looping animation inside an element while it is off screen.
+export function useRest<T extends HTMLElement>() {
+  const ref = useRef<T>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => el.classList.toggle("rest", !e.isIntersecting), { rootMargin: "80px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  return ref;
 }
 
 type Diya = { x: number; z: number; v: number; k: number; age: number };
@@ -124,7 +132,7 @@ export function River({ className, label }: { className?: string; label: string 
   useCanvas(ref, (w, h) => {
     const light = glow("255,170,60"), core = glow("255,232,170", 24);
     const TOP = 0.12; // where the far bank meets the water
-    const ds: Diya[] = Array.from({ length: w() < 700 ? 22 : 46 }, () => ({ x: Math.random(), z: Math.pow(Math.random(), 1.5), v: 0.006 + Math.random() * 0.01, k: Math.random() * 9, age: 9 }));
+    const ds: Diya[] = Array.from({ length: w() < 700 ? 16 : 28 }, () => ({ x: Math.random(), z: Math.pow(Math.random(), 1.5), v: 0.006 + Math.random() * 0.01, k: Math.random() * 9, age: 9 }));
     const rings: { x: number; y: number; t: number; s: number }[] = [];
     add.current = (px, py) => {
       const z = clamp((py / h() - TOP) / (1 - TOP));
@@ -136,8 +144,8 @@ export function River({ className, label }: { className?: string; label: string 
       const W = w(), H = h();
       // slow glints on the water
       g.globalCompositeOperation = "source-over";
-      for (let i = 0; i < 46; i++) {
-        const z = (i / 46) ** 1.4, y = H * (TOP + z * (1 - TOP)), len = 30 + z * 170;
+      for (let i = 0; i < 30; i++) {
+        const z = (i / 30) ** 1.4, y = H * (TOP + z * (1 - TOP)), len = 30 + z * 170;
         const x = ((((i * 0.381 + t * 0.006 * (1 + z)) % 1) + 1) % 1) * (W + len) - len;
         g.fillStyle = `rgba(150,196,164,${0.035 + 0.045 * Math.sin(t * 0.7 + i)})`;
         g.fillRect(x, y, len, 1 + z);
@@ -212,7 +220,7 @@ export function Tilt({ children, className }: { children: React.ReactNode; class
     >
       <div ref={ref} className="relative transition-transform duration-300 ease-out [transform-style:preserve-3d]">
         {children}
-        <div className="pointer-events-none absolute inset-0 rounded-[20px] opacity-70 mix-blend-soft-light" style={{ background: "radial-gradient(60% 80% at var(--gx, 30%) var(--gy, 10%), rgb(255 255 255 / 0.75), transparent 70%)" }} />
+        <div className="pointer-events-none absolute inset-0 rounded-[20px] opacity-30" style={{ background: "radial-gradient(60% 80% at var(--gx, 30%) var(--gy, 10%), rgb(255 255 255 / 0.55), transparent 70%)" }} />
       </div>
     </div>
   );

@@ -22,7 +22,7 @@ export function Logo({ light, sub, className }: { light?: boolean; sub?: string;
       <LogoMark className="h-11 w-11 shrink-0" roof={light ? "#F4EEDC" : MOS_GREEN} />
       <span className="text-left leading-none">
         <span className={"block font-sans text-[22px] font-semibold tracking-[0.06em] " + (light ? "text-ivory" : "text-brand-800")}>MOS</span>
-        <span className={"mt-1 block whitespace-nowrap text-[9.5px] font-medium uppercase tracking-[0.2em] " + (light ? "text-gold-300" : "text-gold-500")}>{sub ?? "My Own Space"}</span>
+        <span className={"mt-1 whitespace-nowrap " + (light && !sub?.match(/[ऀ-ॿ]|Admin/) ? "hidden sm:block " : "block ") + " text-[9.5px] font-medium uppercase tracking-[0.2em] " + (light ? "text-gold-300" : "text-gold-500")}>{sub ?? "My Own Space"}</span>
       </span>
     </span>
   );

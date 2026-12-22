@@ -1,11 +1,12 @@
 "use client";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useRunAct, useStore } from "@/lib/store";
 import { available, carryPreview, ruleStatus, diffDays, expiredPoints, expiringSoon, fmtDate, gstOn, heldPoints, inr, nightsLeft, productPoints, productPrice, pts, purchase, rule, ruleOn, termAfter, usedPoints, type Product } from "@/lib/engine";
 import { go, type Route } from "@/lib/router";
-import { Badge, Button, Card, cx, Notice, PageTitle, Stat, Table } from "@/components/ui";
+import { Badge, Button, Card, cx, Notice, PageTitle, Table } from "@/components/ui";
 import type { LedgerType } from "@/lib/types";
-import { Tilt } from "@/components/motion";
+import { play } from "@/lib/sound";
+import { calm, Tilt, useCount, useRest } from "@/components/motion";
 import { MemberCard } from "@/components/MemberCard";
 import { FaqList, faqs } from "./Help";
 import { Ico } from "@/components/art";
@@ -117,19 +118,7 @@ export function Checkout({ route }: { route: Route }) {
 
   if (done) {
     const pay = s.payments.find((p) => p.id === done);
-    return (
-      <Card className="mx-auto max-w-md p-6 text-center">
-        <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-emerald-100 text-emerald-700"><Ico name="check" className="h-7 w-7" /></div>
-        <h1 className="mt-3 text-xl font-bold">{t("paid")}</h1>
-        <p className="mt-1 text-stone-600"><b>{pts(points)}</b> {t("pointsCredited")}</p>
-        {pay && <p className="mt-2 text-xs text-stone-500">{t("invoice")}: {pay.invoiceNo} · {inr(pay.total)}</p>}
-        <div className="mt-5 flex justify-center"><MemberCard className="max-w-[280px]" /></div>
-        <div className="mt-5 flex justify-center gap-2">
-          <Button variant="secondary" onClick={() => go("/wallet")}>{t("goWallet")}</Button>
-          <Button onClick={() => go("/search")}>{t("findHotel")}</Button>
-        </div>
-      </Card>
-    );
+    return <CardMade points={points} total={available(s)} invoice={pay ? `${pay.invoiceNo}, ${inr(pay.total)}` : undefined} />;
   }
 
   return (
@@ -170,6 +159,79 @@ export function Checkout({ route }: { route: Route }) {
   );
 }
 
+// After payment the card is made in front of you: engraved, stamped with your
+// name, then the points pour in.
+function CardMade({ points, total, invoice }: { points: number; total: number; invoice?: string }) {
+  const { t, b } = useStore();
+  const [full, setFull] = useState(() => calm());
+  useEffect(() => {
+    if (calm()) return;
+    const id = setTimeout(() => { setFull(true); play("points"); }, 2700);
+    return () => clearTimeout(id);
+  }, []);
+  const n = useCount(full ? total : total - points, 1900);
+  return (
+    <section className="full-bleed relative -mb-[88px] -mt-6 overflow-hidden bg-night text-white sm:-mb-[104px] sm:-mt-10">
+      <div className="absolute inset-0 bg-[radial-gradient(60%_60%_at_50%_42%,rgb(212_172_59/0.22),transparent)]" />
+      <div className="relative mx-auto flex min-h-[86svh] max-w-4xl flex-col items-center justify-center px-6 py-16 text-center">
+        <h1 className="text-[clamp(2.6rem,6vw,5rem)]">{full ? b({ en: "Your card is ready", hi: "आपका कार्ड तैयार है" }) : b({ en: "Making your card", hi: "आपका कार्ड बन रहा है" })}</h1>
+        <div className="relative mt-10 w-full max-w-[460px]">
+          <Tilt><div className="rise"><MemberCard mint balance={n} className="!max-w-none" /></div></Tilt>
+          {!calm() && Array.from({ length: 22 }, (_, i) => <span key={i} className="grain-of-gold" style={{ left: `${14 + ((i * 41) % 70)}%`, animationDelay: `${2.5 + (i % 11) * 0.12}s`, "--dx": `${((i * 53) % 80) - 40}px` } as React.CSSProperties} aria-hidden />)}
+        </div>
+        <p className="mt-10 text-lg"><b className="font-medium text-gold-200">{t("paid")}.</b> {pts(points)} {t("pointsCredited")}</p>
+        {invoice && <p className="mt-1 text-sm text-white/65">{t("invoice")}: {invoice}</p>}
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <Button variant="gold" onClick={() => go("/search")}>{t("findHotel")}</Button>
+          <Button variant="ghost" className="!text-white hover:!bg-white/10" onClick={() => go("/wallet")}>{t("goWallet")}</Button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const Lamp = ({ lit, held }: { lit: boolean; held?: boolean }) => (
+  <svg viewBox="0 0 60 78" className={cx("lamp w-full overflow-visible", !lit && "opacity-45")} aria-hidden>
+    {lit && <circle cx="30" cy="34" r="30" fill="url(#lampglow)" className="lamp-glow" opacity={held ? 0.45 : 1} />}
+    {lit && <path className="lamp-flame" d="M24 46 Q22 32 30 18 Q38 32 36 46 Q30 51 24 46z" fill={held ? "#d98f3a" : "#ffd36b"} />}
+    <ellipse cx="30" cy="48" rx="19" ry="5" fill={lit ? "#c9713a" : "#4d5a4f"} /><path d="M11 48 a19 14 0 0 0 38 0 q-19 8 -38 0z" fill={lit ? "#8a4420" : "#37443a"} />
+    {lit && <rect x="26" y="64" width="8" height="14" rx="4" fill="#ffb95a" opacity="0.25" />}
+  </svg>
+);
+
+// Your remaining nights, as lamps on the river. A used night floats away.
+function NightRiver({ nights, held }: { nights: number; held: number }) {
+  const { s, b } = useStore();
+  const ref = useRest<HTMLDivElement>();
+  const [gone, setGone] = useState(0);
+  useEffect(() => {
+    try {
+      const was = Number(localStorage.getItem("mos-nights") ?? nights);
+      if (was > nights && s.member.membership?.status === "active") setGone(Math.min(3, was - nights));
+      localStorage.setItem("mos-nights", String(nights));
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const shown = Math.min(nights, 20);
+  return (
+    <div ref={ref} className="relative min-h-[250px] flex-1">
+      <svg width="0" height="0" className="absolute"><defs><radialGradient id="lampglow"><stop offset="0" stopColor="#ffd98a" stopOpacity="0.8" /><stop offset="0.4" stopColor="#ff9d3c" stopOpacity="0.25" /><stop offset="1" stopColor="#ff9d3c" stopOpacity="0" /></radialGradient></defs></svg>
+      <div className="flex items-baseline gap-4">
+        <span className="font-display text-[clamp(4.5rem,9vw,8rem)] leading-none text-gold-200 tabular-nums">{nights}</span>
+        <span className="max-w-[12ch] text-xl leading-snug text-white/90">{nights === 1 ? b({ en: "night left on your card", hi: "रात आपके कार्ड पर बाकी" }) : b({ en: "nights left on your card", hi: "रातें आपके कार्ड पर बाकी" })}</span>
+      </div>
+      <div className="mt-6 grid grid-cols-[repeat(auto-fill,minmax(46px,1fr))] gap-x-3 gap-y-2 sm:max-w-[620px]" role="img" aria-label={`${nights}`}>
+        {Array.from({ length: shown }, (_, i) => <div key={i} className="drift" style={{ animationDelay: `${-i * 0.7}s` }}><Lamp lit /></div>)}
+        {Array.from({ length: Math.min(held, 6) }, (_, i) => <div key={`h${i}`} className="drift"><Lamp lit held /></div>)}
+        {!nights && !held && <div><Lamp lit={false} /></div>}
+        {Array.from({ length: gone }, (_, i) => <div key={`g${i}`} className="float-away" style={{ animationDelay: `${0.9 + i * 0.6}s` }}><Lamp lit /></div>)}
+      </div>
+      {nights > shown && <p className="mt-2 text-sm text-white/70">+{nights - shown}</p>}
+      {held > 0 && <p className="mt-3 text-sm text-white/75">{b({ en: `${held} dimmed: waiting for a hotel to confirm`, hi: `${held} मंद: होटल की पुष्टि का इंतज़ार` })}</p>}
+    </div>
+  );
+}
+
 const LT_TONE: Record<LedgerType, "emerald" | "amber" | "sky" | "stone" | "rose" | "violet"> = {
   credit: "emerald", hold: "amber", release: "sky", debit: "stone", expire: "rose", adjust: "violet", carry: "sky",
 };
@@ -179,21 +241,27 @@ export function Wallet() {
   const lots = [...s.lots].sort((a, b) => a.expires.localeCompare(b.expires));
   return (
     <div>
-      <PageTitle title={t("wallet")} sub={t("spendOrder")} right={<Button onClick={() => go("/plans")}>{s.member.membership ? t("topup") : t("joinNow")}</Button>} />
-      {!s.lots.length && <div className="mb-4"><Notice tone="sky">{t("noPoints")}</Notice></div>}
-      <div className="grid items-center gap-5 md:grid-cols-[minmax(0,22rem)_1fr]">
-        {s.member.membership ? <MemberCard /> : <MemberCard sample className="opacity-60 grayscale" />}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <Stat label={t("nightsLeft")} value={nightsLeft(s)} sub={`${pts(rule(s, "single_night_points"))} ${t("points")} / ${t("night")}`} tone="brand" />
-          <Stat label={t("heldPts")} value={pts(heldPoints(s))} tone="amber" />
-          <Stat label={t("expiringPts")} value={pts(expiringSoon(s))} tone={expiringSoon(s) > 0 ? "rose" : undefined} />
-          <Stat label={t("usedPts")} value={pts(usedPoints(s))} />
-          <Stat label={t("expiredPts")} value={pts(expiredPoints(s))} />
-          <Stat label={t("pointsCap")} value={pts(available(s))} />
+      <section className="full-bleed relative -mt-6 mb-10 overflow-hidden bg-[linear-gradient(180deg,#0b2012_0%,#12382a_60%,#0a2219_100%)] text-white sm:-mt-10">
+        <div className="mx-auto max-w-6xl px-4 pb-10 pt-10 sm:pt-14">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <h1 className="text-[2.6rem] sm:text-6xl">{t("wallet")}</h1>
+            <Button variant="gold" onClick={() => go("/plans")}>{s.member.membership ? t("topup") : t("joinNow")}</Button>
+          </div>
+          <div className="mt-10 flex flex-col gap-12 lg:flex-row lg:items-center lg:gap-16">
+            <Tilt className="w-full max-w-[400px] shrink-0">{s.member.membership ? <MemberCard className="!max-w-none" /> : <MemberCard sample className="!max-w-none opacity-60 grayscale" />}</Tilt>
+            <NightRiver nights={nightsLeft(s)} held={Math.floor(heldPoints(s) / Math.max(1, rule(s, "single_night_points")))} />
+          </div>
+          <dl className="mt-10 grid grid-cols-2 gap-x-8 gap-y-5 border-t border-white/20 pt-6 sm:grid-cols-4">
+            {[[t("heldPts"), heldPoints(s)], [t("expiringPts"), expiringSoon(s)], [t("usedPts"), usedPoints(s)], [t("expiredPts"), expiredPoints(s)]].map(([k, v]) => (
+              <div key={k as string}><dt className="text-sm text-white/70">{k}</dt><dd className="mt-1 font-display text-3xl tabular-nums">{pts(v as number)}</dd></div>
+            ))}
+          </dl>
         </div>
-      </div>
+      </section>
+      {!s.lots.length && <div className="mb-4"><Notice tone="sky">{t("noPoints")}</Notice></div>}
+      <p className="text-stone-600">{t("spendOrder")}</p>
 
-      <h2 className="mb-3 mt-8 text-lg font-bold">{t("lots")}</h2>
+      <h2 className="mb-4 mt-4 text-3xl text-brand-800">{t("lots")}</h2>
       <div className="grid gap-3 sm:grid-cols-2">
         {!lots.length && <Card className="p-4 text-sm text-stone-500">—</Card>}
         {lots.map((l) => {
@@ -222,7 +290,7 @@ export function Wallet() {
         })}
       </div>
 
-      <h2 className="mb-2 mt-8 text-lg font-bold">{t("history")}</h2>
+      <h2 className="mb-4 mt-12 text-3xl text-brand-800">{t("history")}</h2>
       <Card>
         <Table
           head={["", t("pointsCap"), "Ref", ""]}
