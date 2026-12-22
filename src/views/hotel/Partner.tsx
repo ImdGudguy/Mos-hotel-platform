@@ -35,7 +35,7 @@ function HotelHeader() {
             {s.hotels.filter((x) => x.status === "active").map((x) => <option key={x.id} value={x.id}>{b(x.name)}</option>)}
           </select>
         </label>
-        <p className="mt-1 text-[11px] text-white/60">Prototype only: a real hotel login sees only its own property.</p>
+        <p className="mt-1 text-xs text-white/60">Prototype only: a real hotel login sees only its own property.</p>
         <div className="mt-5 grid grid-cols-3 gap-2 sm:max-w-lg sm:gap-3">
           {[
             { n: String(pending), l: t("hp_requests"), icon: "clock", hot: pending > 0 },
@@ -45,7 +45,7 @@ function HotelHeader() {
             <div key={x.l} className={cx("rounded-2xl p-3 backdrop-blur", x.hot ? "bg-gold-400/25 ring-1 ring-gold-300/60" : "bg-white/10")}>
               <Ico name={x.icon} className="h-4 w-4 text-white/80" />
               <div className="mt-1 text-xl font-extrabold tabular-nums sm:text-2xl">{x.n}</div>
-              <div className="line-clamp-2 text-[11px] leading-tight text-white/75">{x.l}</div>
+              <div className="line-clamp-2 text-xs leading-tight text-white/75">{x.l}</div>
             </div>
           ))}
         </div>
@@ -197,7 +197,7 @@ export function PartnerAvailability() {
                       <button className="h-6 w-6 rounded bg-stone-100 text-sm" onClick={() => act((x) => void (x.availabilityOverrides[key] = base + 1))} aria-label="More rooms">+</button>
                     </div>
                   )}
-                  {!blocked && <div className="mt-1 text-[11px] text-stone-500">{left} {t("available").toLowerCase()}</div>}
+                  {!blocked && <div className="mt-1 text-xs text-stone-500">{left} {t("available").toLowerCase()}</div>}
                 </div>
               );
             })}

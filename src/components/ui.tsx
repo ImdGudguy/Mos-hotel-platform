@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import type { BookingStatus, Hotel } from "@/lib/types";
 import { useStore } from "@/lib/store";
 import { CityScene, RoomScene } from "./art";
@@ -10,19 +10,19 @@ export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Bool
 type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "ghost" | "danger" | "success" | "gold"; size?: "sm" | "md" };
 export function Button({ variant = "primary", size = "md", className, ...p }: BtnProps) {
   const v = {
-    primary: "bg-brand-700 text-ivory shadow-[0_8px_20px_-10px_rgb(20_59_33/0.7)] hover:bg-brand-800 disabled:bg-stone-300 disabled:text-white disabled:shadow-none",
-    secondary: "bg-white text-brand-800 border border-gold-300 hover:bg-gold-100/60 disabled:text-stone-400",
+    primary: "bg-brand-800 text-white hover:bg-brand-600 disabled:bg-stone-300 disabled:text-white",
+    secondary: "bg-transparent text-brand-800 border border-brand-800/30 hover:border-brand-800 hover:bg-white disabled:text-stone-400",
     ghost: "text-brand-700 hover:bg-brand-50",
-    gold: "shimmer text-brand-800 shadow-[0_10px_24px_-12px_rgb(165_130_31/0.9)]",
+    gold: "shimmer text-brand-900",
     danger: "bg-white text-rose-700 border border-rose-300 hover:bg-rose-50",
     success: "bg-emerald-600 text-white hover:bg-emerald-700",
   }[variant];
-  const s = size === "sm" ? "px-3.5 py-1.5 text-sm" : "px-5 py-2.5 text-sm tracking-wide";
-  return <button {...p} className={cx("inline-flex items-center justify-center gap-2 rounded-full font-semibold transition active:scale-[0.98] disabled:cursor-not-allowed", v, s, className)} />;
+  const s = size === "sm" ? "px-4 py-2 text-sm" : "px-6 py-3 text-[15px]";
+  return <button {...p} className={cx("inline-flex items-center justify-center gap-2 rounded-[2px] font-medium transition duration-300 active:scale-[0.98] disabled:cursor-not-allowed", v, s, className)} />;
 }
 
 export function Card({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx("rounded-2xl bg-white ring-1 ring-stone-900/[0.04] shadow-[var(--shadow-card)]", className)}>{children}</div>;
+  return <div className={cx("rounded-2xl bg-white ring-1 ring-brand-800/10", className)}>{children}</div>;
 }
 
 export function Badge({ children, tone = "stone" }: { children: ReactNode; tone?: "stone" | "amber" | "emerald" | "rose" | "sky" | "brand" | "violet" }) {
@@ -67,21 +67,21 @@ export function Stat({ label, value, sub, tone }: { label: string; value: ReactN
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-stone-500">{label}</span>
+      <span className="mb-1.5 block text-sm text-stone-600">{label}</span>
       {children}
       {hint && <span className="mt-1 block text-xs text-stone-500">{hint}</span>}
     </label>
   );
 }
 
-export const inputCls = "w-full rounded-xl border border-stone-200 bg-ivory/60 px-3.5 py-2.5 text-[15px] text-stone-900 transition focus:border-gold-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-gold-100";
+export const inputCls = "w-full rounded-xl border border-brand-800/20 bg-white px-3.5 py-2.5 text-[15px] text-stone-900 transition focus:border-gold-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-gold-100";
 
 export function PageTitle({ title, sub, right }: { title: ReactNode; sub?: ReactNode; right?: ReactNode }) {
   return (
-    <div className="mb-7 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-9 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-4xl text-brand-800 sm:text-[2.75rem]">{title}</h1>
-        {sub && <p className="mt-2 text-sm text-stone-600">{sub}</p>}
+        <h1 className="text-[2.6rem] text-brand-800 sm:text-6xl">{title}</h1>
+        {sub && <p className="mt-3 text-base text-stone-600">{sub}</p>}
       </div>
       {right}
     </div>
@@ -187,7 +187,7 @@ export function Table({ head, rows, empty, stack }: { head: ReactNode[]; rows: R
       <div className={cx("overflow-x-auto", asCards && "hidden sm:block")}>
         <table className="w-full text-left text-sm">
           <thead>
-            <tr className="border-b border-stone-200 text-xs uppercase tracking-wide text-stone-500">
+            <tr className="border-b border-stone-200 text-xs text-stone-500">
               {head.map((h, i) => (
                 <th key={i} className="px-3 py-2 font-semibold">{h}</th>
               ))}
@@ -213,65 +213,15 @@ export function Table({ head, rows, empty, stack }: { head: ReactNode[]; rows: R
   );
 }
 
-// Fades content up the first time it scrolls into view.
-export function Reveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (typeof IntersectionObserver === "undefined") return el.classList.add("in");
-    const io = new IntersectionObserver(
-      (entries) => entries.forEach((e) => e.isIntersecting && (el.classList.add("in"), io.disconnect())),
-      { rootMargin: "0px 0px -8% 0px" },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-  return (
-    <div ref={ref} className={cx("reveal", className)} style={{ animationDelay: `${delay}ms` }}>
-      {children}
-    </div>
-  );
-}
-
 export function Verified({ light }: { light?: boolean }) {
   const { s } = useStore();
   return (
-    <span className={cx("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold", light ? "bg-white/90 text-brand-800 backdrop-blur" : "bg-gold-100 text-brand-800 ring-1 ring-gold-200")}>
+    <span className={cx("inline-flex items-center gap-1 rounded-[2px] px-2 py-1 text-xs font-medium", light ? "bg-white/90 text-brand-800 backdrop-blur" : "text-brand-700 !px-0")}>
       <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 text-gold-500" fill="currentColor" aria-hidden>
         <path d="M12 2l2.4 2.1 3.2-.3.9 3.1 2.8 1.6-1.1 3 1.1 3-2.8 1.6-.9 3.1-3.2-.3L12 22l-2.4-2.1-3.2.3-.9-3.1-2.8-1.6 1.1-3-1.1-3 2.8-1.6.9-3.1 3.2.3z" />
         <path d="M8.5 12.2l2.3 2.3 4.7-4.8" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       {s.lang === "hi" ? "MOS द्वारा सत्यापित" : "Verified by MOS"}
     </span>
-  );
-}
-
-// Gold ornamental divider: a small lotus between two fine rules.
-export function Ornament({ className, light }: { className?: string; light?: boolean }) {
-  const c = light ? "#e2c467" : "#d4ac3b";
-  return (
-    <div className={cx("flex items-center justify-center gap-3", className)} aria-hidden>
-      <span className="h-px w-16 bg-gradient-to-r from-transparent sm:w-24" style={{ backgroundImage: `linear-gradient(90deg, transparent, ${c})` }} />
-      <svg viewBox="0 0 40 20" className="h-4 w-8" fill="none" stroke={c} strokeWidth="1.1">
-        <path d="M20 3c3 4 3 9 0 13-3-4-3-9 0-13z" />
-        <path d="M20 16c-4-1-8-4-9-8 4 0 7 3 9 8zM20 16c4-1 8-4 9-8-4 0-7 3-9 8z" />
-        <path d="M20 16c-6 0-11-2-14-6 5-1 10 1 14 6zM20 16c6 0 11-2 14-6-5-1-10 1-14 6z" opacity="0.6" />
-        <circle cx="20" cy="18.2" r="0.9" fill={c} />
-      </svg>
-      <span className="h-px w-16 sm:w-24" style={{ backgroundImage: `linear-gradient(90deg, ${c}, transparent)` }} />
-    </div>
-  );
-}
-
-// Section heading used across the member site.
-export function SectionHead({ eyebrow, title, sub, light, align = "center" }: { eyebrow?: string; title: ReactNode; sub?: ReactNode; light?: boolean; align?: "center" | "left" }) {
-  return (
-    <div className={cx("mb-10", align === "center" ? "text-center" : "")}>
-      {eyebrow && <div className={cx("eyebrow", light && "!text-gold-300")}>{eyebrow}</div>}
-      <h2 className={cx("mt-2 text-4xl sm:text-5xl", light ? "text-ivory" : "text-brand-800")}>{title}</h2>
-      {align === "center" && <Ornament className="mt-4" light={light} />}
-      {sub && <p className={cx("mx-auto mt-4 max-w-2xl font-light leading-relaxed", light ? "text-white/75" : "text-stone-600")}>{sub}</p>}
-    </div>
   );
 }

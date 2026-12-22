@@ -7,7 +7,7 @@ import { AMENITIES, CITIES } from "@/lib/data";
 import { addDays, diffDays, fmtDate, hotelAvailable, instantFor, peaksInStay, priceStay, pts, rangeLeft, rule } from "@/lib/engine";
 import { go, qs, type Route } from "@/lib/router";
 import type { Hotel, State } from "@/lib/types";
-import { Badge, Button, Card, cx, HotelArt, Notice, Ornament, PageTitle, PhotoImg, Reveal, Verified } from "@/components/ui";
+import { Badge, Button, Card, cx, HotelArt, Notice, PageTitle, PhotoImg, Verified } from "@/components/ui";
 import { CITY_PHOTOS } from "@/lib/photos";
 import { SearchForm } from "./Home";
 import { CityScene, Ico, RoomScene } from "@/components/art";
@@ -97,105 +97,90 @@ export function Search({ route }: { route: Route }) {
 
   return (
     <div>
-      <div className="relative -mx-4 mb-6 overflow-hidden sm:mx-0 sm:rounded-3xl">
+      <section className="full-bleed relative -mt-6 mb-12 overflow-hidden bg-night text-white sm:-mt-10">
         <div className="absolute inset-0"><PhotoImg photo={CITY_PHOTOS[p.city].banner} w={2600} sizes="100vw" eager fallback={<CityScene cityId={p.city} />} /></div>
-        <div className="absolute inset-0 bg-gradient-to-b from-[#0b2012]/70 to-[#0b2012]/25" />
-        <div className="relative px-4 pb-5 pt-10 sm:px-8 sm:pb-8 sm:pt-16">
-          <span className="eyebrow !text-gold-200">{t("hotels")}</span>
-          <h2 className="mb-5 mt-1 text-5xl text-ivory drop-shadow sm:text-6xl">{b(city.name)}</h2>
-          <div className="rounded-3xl bg-white p-5 ring-1 ring-gold-200/70 shadow-[var(--shadow-lift)]">
-            <SearchForm key={route.q.toString()} initial={{ city: p.city, in: p.checkIn, out: p.checkOut, g: String(p.guests) }} />
+        <div className="absolute inset-0 bg-[linear-gradient(0deg,rgb(8_23_13/0.95),rgb(8_23_13/0.45)_55%,rgb(8_23_13/0.35))]" />
+        <div className="relative mx-auto flex min-h-[62svh] max-w-6xl flex-col justify-end px-4 pb-8 pt-24">
+          <div className="font-display text-2xl text-gold-200">{s.lang === "en" ? city.name.hi : city.name.en}</div>
+          <h1 className="text-[clamp(3.4rem,10vw,9rem)] !leading-[0.95]">{b(city.name)}</h1>
+          <div className="mt-8 border-t border-white/25 pt-5">
+            <SearchForm dark key={route.q.toString()} initial={{ city: p.city, in: p.checkIn, out: p.checkOut, g: String(p.guests) }} />
           </div>
         </div>
+      </section>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 className="text-4xl text-brand-800 sm:text-5xl">{t("resultsIn")} {b(city.name)}</h2>
+          <p className="mt-2 text-stone-600">{fmtDate(p.checkIn, s.lang)} {b({ en: "to", hi: "से" })} {fmtDate(p.checkOut, s.lang)}, {nights} {nights > 1 ? t("nights") : t("night")}, {p.guests} {t("guests")}</p>
+        </div>
+        {s.compare.length > 0 && <Button variant="secondary" onClick={() => go("/compare" + qstr)}>{t("compareN")} ({s.compare.length})</Button>}
       </div>
-      <PageTitle
-        title={`${t("resultsIn")} ${b(city.name)}`}
-        sub={`${fmtDate(p.checkIn, s.lang)} → ${fmtDate(p.checkOut, s.lang)} · ${nights} ${nights > 1 ? t("nights") : t("night")} · ${p.guests} ${t("guests")}`}
-        right={s.compare.length > 0 && <Button variant="secondary" onClick={() => go("/compare" + qstr)}>{t("compareN")} ({s.compare.length})</Button>}
-      />
-      <div className="mb-5 flex flex-col gap-3 rounded-2xl bg-white p-3 ring-1 ring-stone-900/[0.04] shadow-[var(--shadow-card)] sm:flex-row sm:items-center sm:justify-between sm:p-4">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="mb-4 flex flex-col gap-x-8 gap-y-3 border-y border-brand-800/15 py-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="-mx-4 flex items-center gap-x-5 overflow-x-auto px-4 [scrollbar-width:none] lg:mx-0 lg:flex-wrap lg:px-0">
           {(["all", "premium", "standard", "budget"] as const).map((c) => (
-            <button key={c} onClick={() => setCat(c)} className={cx("rounded-full px-3.5 py-1.5 text-sm font-medium transition", cat === c ? "bg-brand-800 text-gold-100" : "bg-ivory text-stone-700 ring-1 ring-stone-200 hover:ring-gold-300")}>
+            <button key={c} onClick={() => setCat(c)} aria-pressed={cat === c} className={cx("whitespace-nowrap border-b-2 py-1.5 text-[15px] font-medium transition", cat === c ? "border-gold-400 text-brand-800" : "border-transparent text-stone-600 hover:text-brand-800")}>
               {c === "all" ? t("allCategories") : t(c)}
             </button>
           ))}
-          <span className="mx-1 hidden h-5 w-px bg-stone-200 sm:block" />
+          <span className="h-5 w-px shrink-0 bg-brand-800/20" />
           {["parking", "breakfast", "lift", "veg", "family"].map((a) => {
             const on = must.includes(a);
             return (
-              <button key={a} onClick={() => setMust((m) => (on ? m.filter((x) => x !== a) : [...m, a]))} aria-pressed={on} className={cx("inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-medium transition", on ? "bg-gold-100 text-brand-800 ring-1 ring-gold-400" : "text-stone-600 ring-1 ring-stone-200 hover:ring-gold-300")}>
-                <Ico name={a} className="h-3.5 w-3.5" /> {b(AMENITIES[a])}
+              <button key={a} onClick={() => setMust((m) => (on ? m.filter((x) => x !== a) : [...m, a]))} aria-pressed={on} className={cx("inline-flex items-center gap-1.5 whitespace-nowrap border-b-2 py-1.5 text-[15px] transition", on ? "border-gold-400 font-medium text-brand-800" : "border-transparent text-stone-600 hover:text-brand-800")}>
+                <Ico name={a} className="h-4 w-4" /> {b(AMENITIES[a])}
               </button>
             );
           })}
         </div>
-        <label className="flex items-center gap-2 text-sm text-stone-600">
+        <label className="flex items-center gap-2 text-[15px] text-stone-600">
           <span className="whitespace-nowrap">{t("sortBy")}</span>
-          <select className="rounded-full border border-stone-200 bg-ivory px-3 py-1.5 text-sm text-stone-800" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
+          <select className="border-0 border-b border-brand-800/30 bg-transparent py-1.5 font-medium text-brand-800" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
             <option value="distance">{t("sortDistance")}</option>
             <option value="category">{t("sortCategory")}</option>
             <option value="name">{t("sortName")}</option>
           </select>
         </label>
       </div>
-      <div className="mb-4"><PeakNote cityId={p.city} checkIn={p.checkIn} checkOut={p.checkOut} /></div>
-      <p className="mb-3 text-xs font-medium uppercase tracking-[0.14em] text-stone-500">
+      <p className="mb-8 text-sm text-stone-600">
         {t("showing")} {list.length} {t("of")} {all.length} {t("partnerHotels")}
-        {filtering && <button className="ml-3 normal-case tracking-normal text-brand-700 underline underline-offset-2" onClick={() => { setCat("all"); setMust([]); }}>{t("clearFilters")}</button>}
+        {filtering && <button className="ml-3 text-brand-700 underline underline-offset-2" onClick={() => { setCat("all"); setMust([]); }}>{t("clearFilters")}</button>}
       </p>
+      <div className="mb-8 empty:hidden"><PeakNote cityId={p.city} checkIn={p.checkIn} checkOut={p.checkOut} /></div>
       {filtering && !list.length && <Notice tone="sky">{t("noMatch")}</Notice>}
       {list.length > 0 && withAvail.every((x) => !x.ok) && <Notice>{t("noResults")}</Notice>}
-      <div className="mt-4 grid gap-4">
+      <div className={cx("grid gap-x-10 gap-y-16 sm:grid-cols-2", withAvail.length > 2 && "lg:grid-cols-3")}>
         {withAvail.map(({ h, ok }) => {
           const left = Math.max(...h.rooms.map((r) => rangeLeft(s, h.id, r.id, p.checkIn, p.checkOut)));
           return (
-            <Card key={h.id} className={cx("card-lift group overflow-hidden", !ok && "opacity-60")}>
-              <div className="flex flex-col sm:flex-row">
-                <button onClick={() => go(`/hotel/${h.id}` + qstr)} className="relative h-44 shrink-0 sm:h-auto sm:w-72" aria-label={b(h.name)}>
-                  <HotelArt hotel={h} className="absolute inset-0 transition duration-700 ease-out group-hover:scale-105" />
-                  <span className="absolute left-3 top-3"><Verified light /></span>
-                  <span className="absolute right-3 top-3 rounded-full bg-brand-800/80 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-gold-200 backdrop-blur">{t(h.category)}</span>
-                  {ok && left <= 2 && <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-brand-800 shadow-sm">{left} {t(left === 1 ? "roomLeft" : "roomsLeft")}</span>}
-                </button>
-                <div className="flex flex-1 flex-col gap-4 p-4 sm:flex-row sm:items-stretch sm:justify-between sm:p-5">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <h3 className="font-display text-2xl text-brand-800">{b(h.name)}</h3>
-                      <Rating h={h} />
-                    </div>
-                    <p className="mt-0.5 flex items-center gap-1 text-sm text-stone-600">
-                      <Ico name="pin" className="h-4 w-4 text-gold-500" /> {b(h.area)} · {h.distanceKm} {t("fromLandmark")} {b(h.landmark)}
-                    </p>
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      {h.amenities.slice(0, 5).map((a) => (
-                        <span key={a} className="inline-flex items-center gap-1 rounded-full bg-ivory px-2.5 py-1 text-xs text-stone-700 ring-1 ring-stone-200/70">
-                          <Ico name={a} className="h-3.5 w-3.5" /> {b(AMENITIES[a])}
-                        </span>
-                      ))}
-                    </div>
-                    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
-                      <ConfirmChip h={h} />
-                      {ok ? (
-                        <span className="inline-flex items-center gap-1 font-semibold text-emerald-700"><Ico name="check" className="h-4 w-4" /> {t("available")} · {left} {t(left === 1 ? "roomLeft" : "roomsLeft")}</span>
-                      ) : (
-                        <span className="font-semibold text-rose-700">{t("soldOut")}</span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex items-end justify-between gap-3 border-t border-stone-100 pt-3 sm:flex-col sm:items-end sm:border-0 sm:pt-0">
-                    <div className="sm:text-right">
-                      <div className="font-display text-4xl text-brand-800 tabular-nums">{pts(price.points)}</div>
-                      <div className="text-xs text-stone-500">{t("points")} {t("forStay")}</div>
-                    </div>
-                    <div className="flex flex-col items-end gap-2">
-                      <Button size="sm" onClick={() => go(`/hotel/${h.id}` + qstr)}>{t("viewHotel")}</Button>
-                      <CompareToggle id={h.id} />
-                    </div>
-                  </div>
+            <article key={h.id} className={cx("window group flex flex-col", !ok && "opacity-60")}>
+              <button onClick={() => go(`/hotel/${h.id}` + qstr)} className="arch relative block aspect-[4/5] w-full bg-night" aria-label={b(h.name)}>
+                <HotelArt hotel={h} className="absolute inset-0 transition duration-[1.4s] ease-out group-hover:scale-[1.07]" w={1200} sizes="(max-width: 640px) 100vw, 45vw" />
+                <span className="absolute inset-0 bg-[linear-gradient(0deg,rgb(8_23_13/0.72),transparent_36%)]" />
+                <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-5 text-left text-white">
+                  <span>
+                    <span className="block font-display text-4xl leading-none text-gold-200 tabular-nums">{pts(price.points)}</span>
+                    <span className="mt-1 block text-sm text-white/85">{t("points")} {t("forStay")}</span>
+                  </span>
+                  <span className="text-sm">{t(h.category)}</span>
+                </span>
+              </button>
+              <div className="flex flex-1 flex-col pt-5">
+                <div className="flex items-start justify-between gap-4">
+                  <h3 className="font-display text-[1.75rem] leading-tight text-brand-800">{b(h.name)}</h3>
+                  <span className="mt-1.5 shrink-0"><Rating h={h} /></span>
+                </div>
+                <p className="mt-1 text-stone-600">{b(h.area)}, {h.distanceKm} {t("fromLandmark")} {b(h.landmark)}</p>
+                <p className="mt-3 text-[15px] leading-relaxed text-stone-700">{h.amenities.slice(0, 4).map((a) => b(AMENITIES[a])).join(", ")}</p>
+                <p className={cx("mt-3 text-[15px] font-medium", ok ? "text-emerald-800" : "text-rose-700")}>
+                  {ok ? `${left} ${t(left === 1 ? "roomLeft" : "roomsLeft")}` : t("soldOut")}
+                  {ok && instantFor(s, h) && <span className="font-normal text-stone-600">, {t("instantConfirm").toLowerCase()}</span>}
+                </p>
+                <div className="mt-auto flex flex-wrap items-center gap-2 pt-5">
+                  <Button size="sm" onClick={() => go(`/hotel/${h.id}` + qstr)}>{t("viewHotel")}</Button>
+                  <CompareToggle id={h.id} />
                 </div>
               </div>
-            </Card>
+            </article>
           );
         })}
       </div>
@@ -238,7 +223,7 @@ function Lightbox({ hotel, start, onClose }: { hotel: Hotel; start: number; onCl
       <div className="flex items-center justify-between px-4 py-3 sm:px-8 sm:py-5">
         <div>
           <div className="font-display text-xl text-ivory sm:text-2xl">{b(hotel.name)}</div>
-          <div className="text-[11px] uppercase tracking-[0.18em] text-gold-300">{t("photo")} {i + 1} / {items.length}</div>
+          <div className="text-xs text-gold-300">{t("photo")} {i + 1} / {items.length}</div>
         </div>
         <button onClick={onClose} className="grid h-11 w-11 place-items-center rounded-full ring-1 ring-white/25 transition hover:bg-white/10" aria-label={t("close")}>✕</button>
       </div>
@@ -260,7 +245,7 @@ function Lightbox({ hotel, start, onClose }: { hotel: Hotel; start: number; onCl
           </button>
         ))}
       </div>
-      <p className="pb-4 text-center text-[11px] text-white/45">{t("illustrative")}</p>
+      <p className="pb-4 text-center text-xs text-white/45">{t("illustrative")}</p>
     </div>
   );
 }
@@ -286,10 +271,10 @@ export function HotelDetail({ route }: { route: Route }) {
   const backToSearch = () => go("/search" + qs({ city: h.cityId, in: p.checkIn, out: p.checkOut, g: p.guests }));
 
   const bookingPanel = (
-    <div className="overflow-hidden rounded-[24px] bg-white ring-1 ring-gold-200/80 shadow-[0_30px_60px_-35px_rgba(10,32,18,0.5)]">
+    <div className="overflow-hidden rounded-2xl bg-white ring-1 ring-gold-200/80 shadow-[0_30px_60px_-35px_rgba(10,32,18,0.5)]">
       <div className="grain relative bg-[radial-gradient(120%_140%_at_100%_0%,#1a4529_0%,#0f2c19_70%)] px-6 py-5 text-white">
         <div className="relative z-[2]">
-          <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-300">{t("fromPts")}</div>
+          <div className="text-xs font-semibold text-gold-300">{t("fromPts")}</div>
           <div className="mt-1 flex items-baseline gap-2">
             <span className="gold-text font-display text-5xl tabular-nums">{pts(fromPrice)}</span>
             <span className="text-sm text-white/70">{t("points")}</span>
@@ -299,10 +284,10 @@ export function HotelDetail({ route }: { route: Route }) {
       </div>
       <div className="space-y-4 p-6">
         <div>
-          <div className="text-[11px] font-semibold uppercase tracking-[0.16em] text-stone-500">{t("yourStay")}</div>
+          <div className="text-xs font-semibold text-stone-500">{t("yourStay")}</div>
           <div className="mt-2 grid grid-cols-2 overflow-hidden rounded-xl ring-1 ring-stone-200">
-            <div className="p-3"><div className="text-[10px] uppercase tracking-wider text-stone-500">{t("checkIn")}</div><div className="font-semibold text-brand-800">{fmtDate(p.checkIn, s.lang)}</div></div>
-            <div className="border-l border-stone-200 p-3"><div className="text-[10px] uppercase tracking-wider text-stone-500">{t("checkOut")}</div><div className="font-semibold text-brand-800">{fmtDate(p.checkOut, s.lang)}</div></div>
+            <div className="p-3"><div className="text-xs text-stone-500">{t("checkIn")}</div><div className="font-semibold text-brand-800">{fmtDate(p.checkIn, s.lang)}</div></div>
+            <div className="border-l border-stone-200 p-3"><div className="text-xs text-stone-500">{t("checkOut")}</div><div className="font-semibold text-brand-800">{fmtDate(p.checkOut, s.lang)}</div></div>
             <div className="col-span-2 border-t border-stone-200 p-3 text-sm text-stone-700">{nights} {nights > 1 ? t("nights") : t("night")} · {p.guests} {t("guests")}</div>
           </div>
           <button onClick={backToSearch} className="link-draw mt-2 text-xs font-semibold text-brand-700">{t("changeDates")}</button>
@@ -358,7 +343,7 @@ export function HotelDetail({ route }: { route: Route }) {
         <div className="min-w-0 space-y-16">
           {/* Title */}
           <header>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-4">
               <span className="eyebrow">{b(city.name)} · {b(h.area)}</span>
               <Verified />
             </div>
@@ -370,7 +355,6 @@ export function HotelDetail({ route }: { route: Route }) {
               <span className="flex items-center gap-1.5"><Ico name="pin" className="h-4 w-4 text-gold-500" />{h.distanceKm} {t("fromLandmark")} {b(h.landmark)}</span>
               <a className="link-draw font-semibold text-brand-700" href={`https://www.google.com/maps/search/${encodeURIComponent(h.area.en + ", " + city.name.en)}`} target="_blank" rel="noreferrer">Map ↗</a>
             </div>
-            <Ornament className="mt-8 !justify-start" />
             <p className="mt-6 max-w-2xl font-display text-[1.6rem] leading-snug text-brand-800">{b(h.description)}</p>
           </header>
 
@@ -379,13 +363,12 @@ export function HotelDetail({ route }: { route: Route }) {
 
           {/* Rooms */}
           <section id="rooms" className="scroll-mt-24">
-            <div className="eyebrow">{t("rooms")}</div>
             <h2 className="mt-2 text-4xl text-brand-800">{t("chooseRoom")}</h2>
             <p className="mt-2 text-sm text-stone-600">{fmtDate(p.checkIn, s.lang)} → {fmtDate(p.checkOut, s.lang)} · {nights} {nights > 1 ? t("nights") : t("night")} · {p.guests} {t("guests")}</p>
             <div className="mt-6 space-y-5">
               {rooms.map(({ r, left, fits, ok, price }, n) => (
-                <Reveal key={r.id} delay={n * 80}>
-                  <article className="group grid overflow-hidden rounded-[22px] bg-white ring-1 ring-stone-200/80 shadow-[var(--shadow-card)] transition hover:ring-gold-300 sm:grid-cols-[240px_1fr]">
+                <div key={r.id}>
+                  <article className="group grid overflow-hidden rounded-2xl bg-white ring-1 ring-stone-200/80 shadow-[var(--shadow-card)] transition hover:ring-gold-300 sm:grid-cols-[240px_1fr]">
                     <div className="relative h-48 overflow-hidden sm:h-full">
                       <HotelArt hotel={h} offset={n + 1} className="absolute inset-0 transition duration-[1.2s] group-hover:scale-105" w={600} />
                     </div>
@@ -400,7 +383,7 @@ export function HotelDetail({ route }: { route: Route }) {
                         </div>
                         <div className="text-right">
                           <div className="font-display text-4xl leading-none text-brand-800 tabular-nums">{pts(price.points)}</div>
-                          <div className="mt-1 text-[11px] text-stone-500">{t("points")} {t("forStay")}</div>
+                          <div className="mt-1 text-xs text-stone-500">{t("points")} {t("forStay")}</div>
                           {price.cash > 0 && <div className="text-xs font-semibold text-stone-700">+ ₹{price.cash.toLocaleString("en-IN")} {t("extraGuestCharge")}</div>}
                         </div>
                       </div>
@@ -414,14 +397,13 @@ export function HotelDetail({ route }: { route: Route }) {
                       </div>
                     </div>
                   </article>
-                </Reveal>
+                </div>
               ))}
             </div>
           </section>
 
           {/* Amenities */}
           <section>
-            <div className="eyebrow">{t("aboutStay")}</div>
             <h2 className="mt-2 text-4xl text-brand-800">{t("amenities")}</h2>
             <ul className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3">
               {h.amenities.map((a) => (
@@ -435,21 +417,20 @@ export function HotelDetail({ route }: { route: Route }) {
 
           {/* Nearby */}
           <section>
-            <div className="eyebrow">{b(city.name)}</div>
             <h2 className="mt-2 text-4xl text-brand-800">{t("nearbyTitle")}</h2>
             <p className="mt-2 text-sm text-stone-600">{t("nearbySub")}</p>
             <div className="mt-6 grid gap-5 md:grid-cols-[1.1fr_1fr]">
-              <div className="grain relative min-h-[240px] overflow-hidden rounded-[22px]">
+              <div className="grain relative min-h-[240px] overflow-hidden rounded-2xl">
                 <PhotoImg photo={CITY_PHOTOS[h.cityId].card} w={900} fallback={<CityScene cityId={h.cityId} />} className="absolute inset-0" />
                 <div className="absolute inset-0 bg-gradient-to-t from-[#08170d]/90 via-[#08170d]/30 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 z-[2] p-6 text-white">
-                  <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-300">{t("nearestLandmark")}</div>
+                  <div className="text-xs font-semibold text-gold-300">{t("nearestLandmark")}</div>
                   <div className="mt-1 font-display text-3xl text-ivory">{b(h.landmark)}</div>
                   <div className="mt-1 text-sm text-white/80">{h.distanceKm} km</div>
                 </div>
               </div>
-              <div className="rounded-[22px] bg-white p-6 ring-1 ring-stone-200/80">
-                <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-500">{t("inTheCity")}</div>
+              <div className="rounded-2xl bg-white p-6 ring-1 ring-stone-200/80">
+                <div className="text-xs font-semibold text-gold-500">{t("inTheCity")}</div>
                 <ul className="mt-4 divide-y divide-stone-100">
                   {city.highlights.map((x) => (
                     <li key={x.en} className="flex items-center gap-3 py-3 text-[15px] text-stone-700">
@@ -464,9 +445,9 @@ export function HotelDetail({ route }: { route: Route }) {
           {/* Policies */}
           <section>
             <h2 className="text-4xl text-brand-800">{t("policies")}</h2>
-            <dl className="mt-6 grid gap-px overflow-hidden rounded-[22px] bg-stone-200/70 ring-1 ring-stone-200/80 sm:grid-cols-2">
-              <div className="bg-white p-5"><dt className="text-[11px] uppercase tracking-[0.16em] text-stone-500">{t("checkInTime")}</dt><dd className="mt-1 font-display text-2xl text-brand-800">{h.checkIn}</dd></div>
-              <div className="bg-white p-5"><dt className="text-[11px] uppercase tracking-[0.16em] text-stone-500">{t("checkOutTime")}</dt><dd className="mt-1 font-display text-2xl text-brand-800">{h.checkOut}</dd></div>
+            <dl className="mt-6 grid gap-px overflow-hidden rounded-2xl bg-stone-200/70 ring-1 ring-stone-200/80 sm:grid-cols-2">
+              <div className="bg-white p-5"><dt className="text-xs text-stone-500">{t("checkInTime")}</dt><dd className="mt-1 font-display text-2xl text-brand-800">{h.checkIn}</dd></div>
+              <div className="bg-white p-5"><dt className="text-xs text-stone-500">{t("checkOutTime")}</dt><dd className="mt-1 font-display text-2xl text-brand-800">{h.checkOut}</dd></div>
               <div className="bg-white p-5 text-sm text-stone-700">{t("idRequired")}</div>
               <div className="bg-white p-5 text-sm text-stone-700">{b({ en: `Free cancellation up to ${rule(s, "free_cancel_days")} days before check-in. After that, ${rule(s, "late_cancel_forfeit_pct")}% of the points are kept.`, hi: `चेक-इन से ${rule(s, "free_cancel_days")} दिन पहले तक मुफ्त कैंसलेशन। उसके बाद ${rule(s, "late_cancel_forfeit_pct")}% पॉइंट्स कट जाते हैं।` })} <Badge tone="amber">{t("pendingPolicy")}</Badge></div>
               <div className="bg-white p-5 text-sm text-stone-700 sm:col-span-2">{t("promise2")}</div>
@@ -484,7 +465,7 @@ export function HotelDetail({ route }: { route: Route }) {
       <div className="fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-30 border-t border-gold-200 bg-white/95 px-4 py-3 backdrop-blur sm:bottom-0 lg:hidden">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
           <div>
-            <div className="text-[10px] uppercase tracking-[0.16em] text-stone-500">{t("fromPts")}</div>
+            <div className="text-xs text-stone-500">{t("fromPts")}</div>
             <div className="font-display text-2xl leading-none text-brand-800 tabular-nums">{pts(fromPrice)} <span className="font-sans text-xs text-stone-500">{t("points")}</span></div>
           </div>
           {isMember ? (

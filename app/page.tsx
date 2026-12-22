@@ -71,7 +71,7 @@ function App() {
 
   return (
     <Shell active={active}>
-      <div key={route.path.join("/")} className="page-in">{view}</div>
+      <div key={route.path.join("/")}>{view}</div>
     </Shell>
   );
 }

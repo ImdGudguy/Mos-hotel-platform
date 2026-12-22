@@ -1,5 +1,5 @@
 "use client";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Logo } from "./Logo";
 import { useStore } from "@/lib/store";
 import { addDays, available, fmtDate, pts } from "@/lib/engine";
@@ -16,6 +16,15 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
   const [demoOpen, setDemoOpen] = useState(false);
   const [policy, setPolicy] = useState<string | null>(null);
   const isMember = s.member.membership?.status === "active";
+  const home = s.role === "member" && active === "home";
+  // Over the home photo the header is clear until you scroll.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 40);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
 
   const memberNav = [
     { to: "/", label: t("home"), key: "home" },
@@ -70,43 +79,10 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
 
   return (
     <div className="min-h-screen">
-      {/* Demo bar: only exists in the prototype. One slim line on phones. */}
-      <div className="bg-stone-900 text-stone-100">
-        <div className="mx-auto flex max-w-6xl items-center gap-2 px-3 py-1.5 text-xs sm:gap-4 sm:px-4 sm:py-2">
-          <span className="font-semibold text-amber-300">DEMO</span>
-          <span className="hidden text-stone-300 md:inline">{t("prototype")}</span>
-          <label className="sr-only" htmlFor="role-pick">View as</label>
-          <select
-            id="role-pick"
-            value={s.role}
-            onChange={(e) => switchRole(e.target.value as Role)}
-            className="ml-auto rounded-md bg-white px-2 py-1 font-semibold text-stone-900 sm:hidden"
-          >
-            <option value="member">Member site</option>
-            <option value="hotel">Hotel portal</option>
-            <option value="admin">MOS Admin</option>
-          </select>
-          <div className="ml-auto hidden items-center gap-1 rounded-lg bg-stone-800 p-0.5 sm:flex" role="tablist" aria-label="View as">
-            {(["member", "hotel", "admin"] as Role[]).map((r) => (
-              <button
-                key={r}
-                onClick={() => switchRole(r)}
-                className={cx("rounded-md px-2.5 py-1 font-semibold", s.role === r ? "bg-white text-stone-900" : "text-stone-300 hover:text-white")}
-              >
-                {r === "member" ? "Member site" : r === "hotel" ? "Hotel portal" : "MOS Admin"}
-              </button>
-            ))}
-          </div>
-          <button onClick={() => setDemoOpen(true)} className="whitespace-nowrap rounded-md border border-stone-600 px-2 py-1 font-semibold hover:bg-stone-800" aria-label="Demo date and reset">
-            <span className="hidden sm:inline">Demo date: </span>{fmtDate(s.today)}
-          </button>
-        </div>
-      </div>
-
-      <header className="sticky top-0 z-30 bg-white">
-        <div className={cx("mx-auto flex items-center gap-3 px-4 py-3 sm:py-4", s.role === "admin" ? "max-w-7xl" : "max-w-6xl")}>
+      <header className={cx("top-0 z-30 text-white transition-colors duration-500", home ? "fixed inset-x-0" : "sticky", home && !scrolled ? "bg-transparent" : "bg-night")}>
+        <div className={cx("mx-auto flex items-center gap-3 px-4 py-3 sm:px-8 sm:py-4", s.role === "admin" ? "max-w-7xl" : "max-w-[1500px]")}>
           <button onClick={() => go(ROLE_HOME[s.role])} aria-label="MOS home">
-            <Logo sub={s.role === "member" ? "My Own Space" : s.role === "hotel" ? t("hp_title") : "Admin Panel"} />
+            <Logo light sub={s.role === "member" ? "My Own Space" : s.role === "hotel" ? t("hp_title") : "Admin Panel"} />
           </button>
           <nav className={cx("mx-auto hidden items-center gap-1", s.role !== "admin" && "md:flex")} aria-label="Main">
             {nav.map((n) => (
@@ -115,35 +91,38 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
                 onClick={() => go(n.to)}
                 className={cx(
                   "relative whitespace-nowrap px-3 py-2 text-sm font-medium transition",
-                  active === n.key ? "text-brand-800" : "text-stone-600 hover:text-brand-800",
+                  active === n.key ? "text-gold-200" : "text-white/80 hover:text-white",
                 )}
               >
                 {n.label}
-                {active === n.key && <span className="absolute inset-x-3 -bottom-0.5 h-[2px] rounded-full bg-gold-400" />}
+                {active === n.key && <span className="absolute inset-x-3 -bottom-0.5 h-px bg-gold-400" />}
               </button>
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-2 md:ml-0">
+          <div className="ml-auto flex items-center gap-1.5 sm:gap-3 md:ml-0">
+            <button onClick={() => setDemoOpen(true)} className="rounded-[2px] border border-gold-400/60 px-2.5 py-1.5 text-xs font-medium text-gold-200 transition hover:border-gold-300 hover:bg-white/10" aria-label="Demo controls: switch view, date and reset">
+              Demo
+            </button>
             {s.role === "member" && s.signedIn && (
               <>
-                <button onClick={() => go("/wallet")} className="hidden rounded-full bg-brand-800 px-3.5 py-1.5 text-xs font-semibold text-gold-200 sm:block">
+                <button onClick={() => go("/wallet")} className="hidden px-2 py-1.5 text-sm font-medium text-gold-200 lg:block">
                   {isMember ? `${pts(available(s))} ${t("points")}` : t("notMember")}
                 </button>
                 <NotificationBell />
-                <button onClick={() => go("/account")} className="grid h-9 w-9 place-items-center rounded-full bg-brand-800 text-xs font-semibold text-gold-200 ring-1 ring-gold-300 ring-offset-1" aria-label={t("account")}>
+                <button onClick={() => go("/account")} className="grid h-9 w-9 place-items-center rounded-full bg-brand-700 text-xs font-semibold text-gold-200 ring-1 ring-gold-300" aria-label={t("account")}>
                   {s.member.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}
                 </button>
               </>
             )}
             {s.role === "member" && !s.signedIn && (
-              <button onClick={() => go("/signin")} className="rounded-full bg-brand-800 px-4 py-1.5 text-xs font-semibold text-gold-200">
+              <button onClick={() => go("/signin")} className="whitespace-nowrap rounded-[2px] bg-gold-400 px-4 py-2 text-sm font-medium text-brand-900 transition hover:bg-gold-200">
                 {t("signIn")}
               </button>
             )}
             {s.role !== "admin" && (
               <button
                 onClick={() => act((d) => void (d.lang = d.lang === "en" ? "hi" : "en"))}
-                className="rounded-full border border-gold-300 px-3 py-1.5 text-xs font-semibold text-brand-800"
+                className="rounded-[2px] px-2 py-2 text-sm font-medium text-white/85 hover:text-white"
                 aria-label="Switch language"
               >
                 {s.lang === "en" ? "हिंदी" : "English"}
@@ -158,22 +137,21 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
               <button
                 key={n.key}
                 onClick={() => go(n.to)}
-                className={cx("whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium", active === n.key ? "bg-brand-800 text-gold-100" : "text-stone-600 hover:bg-gold-100/60")}
+                className={cx("whitespace-nowrap rounded-full px-3.5 py-1.5 text-sm font-medium", active === n.key ? "bg-white/10 text-gold-200" : "text-white/75 hover:text-white")}
               >
                 {n.label}
               </button>
             ))}
           </nav>
-          <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white sm:hidden" aria-hidden />
+          <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-night sm:hidden" aria-hidden />
         </div>
-        <div className="gold-rule" />
       </header>
 
       {s.role === "admin" ? (
         <div className="mx-auto max-w-7xl px-4 lg:grid lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-10">
           <aside className="hidden lg:block">
             <nav className="sticky top-28 space-y-0.5 py-10" aria-label="Admin sections">
-              <div className="mb-3 px-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-500">MOS Admin</div>
+              <div className="mb-3 px-3 text-sm font-medium text-gold-500">MOS Admin</div>
               {nav.map((n) => (
                 <button
                   key={n.key}
@@ -192,7 +170,7 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
           <main className="min-w-0 py-6 sm:py-10">{children}</main>
         </div>
       ) : (
-        <main className="mx-auto max-w-6xl px-4 py-6 sm:py-10">{children}</main>
+        <main className={home ? "" : "mx-auto max-w-6xl px-4 py-6 sm:py-10"}>{children}</main>
       )}
 
       {s.role !== "admin" && (
@@ -223,7 +201,7 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
       {s.role === "admin" ? (
         <footer className="mx-auto max-w-7xl px-4 pb-10 pt-4 text-xs text-stone-500 lg:pl-[276px]">MOS Admin Panel · Prototype v0.3 · requirement v1.3 with the December 2026 gap review</footer>
       ) : (
-        <footer className="mt-10 bg-brand-800 text-brand-100">
+        <footer className={cx("bg-night text-brand-100", !home && "mt-16")}>
           <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 pb-28 sm:grid-cols-2 sm:pb-12 lg:grid-cols-4">
             <div>
               <Logo light />
@@ -260,7 +238,7 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
           </div>
           <div className="border-t border-white/10">
             <div className="mx-auto max-w-6xl space-y-1 px-4 py-4 text-xs text-brand-100/60">
-              <div>© MOS · Prototype v0.3 for requirement v1.3 · {t("illustrative")}</div>
+              <div>© MOS · Prototype v0.3 for requirement v1.3 · {t("prototype")} {t("illustrative")}</div>
               <div>
                 Photos: <a className="underline underline-offset-2" href={PHOTO_CREDITS.unsplash} target="_blank" rel="noreferrer">Unsplash</a> · Ram ki Paidi, Ayodhya by{" "}
                 <a className="underline underline-offset-2" href={PHOTO_CREDITS.ayodhya.page} target="_blank" rel="noreferrer">{PHOTO_CREDITS.ayodhya.author}</a>,{" "}
@@ -280,7 +258,17 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
       </Modal>
 
       <Modal open={demoOpen} onClose={() => setDemoOpen(false)} title="Demo controls">
-        <p className="mb-4 text-sm text-stone-600">
+        <p className="mb-4 text-sm text-stone-600">{t("prototype")}</p>
+        <div className="mb-2 text-sm font-medium">View the site as</div>
+        <div className="mb-6 grid gap-2 sm:grid-cols-3">
+          {(["member", "hotel", "admin"] as Role[]).map((r) => (
+            <Button key={r} size="sm" variant={s.role === r ? "primary" : "secondary"} onClick={() => { setDemoOpen(false); switchRole(r); }}>
+              {r === "member" ? "Member site" : r === "hotel" ? "Hotel portal" : "MOS Admin"}
+            </Button>
+          ))}
+        </div>
+        <div className="mb-1 text-sm font-medium">Demo date: {fmtDate(s.today)}</div>
+        <p className="mb-3 text-sm text-stone-600">
           Move the simulated date to see points expire, bookings reach their dates, and reminders trigger. These controls exist only in the prototype.
         </p>
         <div className="grid grid-cols-2 gap-2">
@@ -290,7 +278,6 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
             </Button>
           ))}
         </div>
-        <div className="mt-4 rounded-lg bg-stone-100 p-3 text-sm">Current demo date: <b>{fmtDate(s.today)}</b></div>
         <Button
           variant="danger"
           className="mt-4 w-full"

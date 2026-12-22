@@ -9,7 +9,7 @@ export const metadata: Metadata = {
       "Clickable prototype of a membership hotel booking website for Varanasi, Ayodhya, Prayagraj and Lucknow. Switch between the member site, a Hindi hotel partner portal and an admin panel to buy a membership, book stays with points, and confirm bookings. Works like a travel booking app with a points wallet.",
   },
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#143b21" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0b2012" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -19,7 +19,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Tiro+Devanagari+Hindi&family=Outfit:wght@300;400;500;600;700&family=Mukta:wght@400;500;600;700&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Marcellus&family=Tiro+Devanagari+Hindi&family=Outfit:wght@300;400;500;600;700&family=Mukta:wght@400;500;600;700&display=swap"
         />
       </head>
       <body>{children}</body>

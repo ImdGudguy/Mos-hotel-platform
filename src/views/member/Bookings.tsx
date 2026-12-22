@@ -286,7 +286,7 @@ function BookingTracker({ status }: { status: BookingStatus }) {
               >
                 {failed && i === 0 ? "✕" : done && !current ? "✓" : i + 1}
               </span>
-              <span className={cx("mt-2 text-[11px] font-medium leading-tight sm:text-xs", done ? "text-brand-800" : "text-stone-500")}>{label}</span>
+              <span className={cx("mt-2 text-xs font-medium leading-tight sm:text-xs", done ? "text-brand-800" : "text-stone-500")}>{label}</span>
             </li>
           );
         })}

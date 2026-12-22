@@ -1,15 +1,16 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useStore } from "@/lib/store";
 import { CITIES } from "@/lib/data";
 import { addDays, inr, pts, rule } from "@/lib/engine";
 import { go, qs } from "@/lib/router";
-import { Button, cx, Field, inputCls, Ornament, PhotoImg, Reveal, SectionHead } from "@/components/ui";
+import { Button, cx, Field, inputCls, PhotoImg } from "@/components/ui";
+import { calm, ease, Embers, range, River, Tilt, useCount, useScroll } from "@/components/motion";
 import { CITY_PHOTOS, HERO_PHOTO } from "@/lib/photos";
 import { CityScene, Ico, VaranasiScene } from "@/components/art";
 import { MemberCard } from "@/components/MemberCard";
 
-export function SearchForm({ initial, compact }: { initial?: { city?: string; in?: string; out?: string; g?: string }; compact?: boolean }) {
+export function SearchForm({ initial, dark }: { initial?: { city?: string; in?: string; out?: string; g?: string }; dark?: boolean }) {
   const { s, t, b } = useStore();
   const [city, setCity] = useState(initial?.city ?? "varanasi");
   const [checkIn, setIn] = useState(initial?.in ?? addDays(s.today, 3));
@@ -17,7 +18,7 @@ export function SearchForm({ initial, compact }: { initial?: { city?: string; in
   const [guests, setGuests] = useState(initial?.g ?? "2");
   return (
     <form
-      className="grid grid-cols-2 gap-3 md:grid-cols-[1.4fr_1fr_1fr_0.7fr_auto] md:items-end"
+      className={cx("grid grid-cols-2 gap-x-5 gap-y-3 md:grid-cols-[1.4fr_1fr_1fr_0.7fr_auto] md:items-end", dark && "on-dark")}
       onSubmit={(e) => {
         e.preventDefault();
         go("/search" + qs({ city, in: checkIn, out: checkOut > checkIn ? checkOut : addDays(checkIn, 1), g: guests }));
@@ -49,7 +50,7 @@ export function SearchForm({ initial, compact }: { initial?: { city?: string; in
         </select>
       </Field>
       <div className="flex items-end">
-        <Button type="submit" className={compact ? "w-full whitespace-nowrap !px-4" : "w-full whitespace-nowrap !px-4 md:h-[44px] md:!px-6"}>
+        <Button type="submit" variant={dark ? "gold" : "primary"} className="h-[46px] w-full whitespace-nowrap !px-3 md:!px-7">
           <Ico name="search" className="h-4 w-4" /> {t("search")}
         </Button>
       </div>
@@ -57,235 +58,209 @@ export function SearchForm({ initial, compact }: { initial?: { city?: string; in
   );
 }
 
-// Moves an element a fraction of the scroll distance for a gentle parallax.
-// Off for people who prefer reduced motion.
-function useParallax(factor = 0.15) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let raf = 0;
-    const update = () => {
-      raf = 0;
-      const r = el.parentElement!.getBoundingClientRect();
-      const mid = r.top + r.height / 2 - window.innerHeight / 2;
-      // The image is scaled up 12%, so it can move about 5.5% of its height either way without showing an edge.
-      const lim = r.height * 0.055;
-      const y = Math.max(-lim, Math.min(lim, -mid * factor));
-      el.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0) scale(1.12)`;
-    };
-    const on = () => { if (!raf) raf = requestAnimationFrame(update); };
-    update();
-    window.addEventListener("scroll", on, { passive: true });
-    window.addEventListener("resize", on);
-    return () => { window.removeEventListener("scroll", on); window.removeEventListener("resize", on); cancelAnimationFrame(raf); };
-  }, [factor]);
-  return ref;
+let introSeen = false; // the opening plays once per visit
+
+function Words({ text, delay }: { text: string; delay: number }) {
+  return (
+    <span className="words" style={{ "--d": `${delay}s` } as CSSProperties}>
+      {text.split(" ").map((w, i) => (
+        <Fragment key={i}><span><span style={{ "--i": i } as CSSProperties}>{w}</span></span>{" "}</Fragment>
+      ))}
+    </span>
+  );
 }
 
-function CityStory({ cityId, flip, index }: { cityId: string; flip: boolean; index: number }) {
+function Hero() {
+  const { s, t } = useStore();
+  const isMember = s.member.membership?.status === "active";
+  const [intro] = useState(() => !introSeen);
+  const [drawing, setDrawing] = useState(intro);
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    introSeen = true;
+    const id = setTimeout(() => setDrawing(false), 3300); // hands the clip shape back to scrolling
+    return () => clearTimeout(id);
+  }, []);
+  // Scrolling away closes the photo back into the arch of the logo.
+  useScroll(ref, (el, r, vh) => el.style.setProperty("--p", calm() ? "0" : range(-r.top, 0, vh * 0.85).toFixed(4)));
+  const d = intro ? 2.3 : 0.1;
+  return (
+    <section ref={ref} className={cx("relative overflow-hidden bg-night text-white", drawing && "intro")}>
+      <div className="hero-photo absolute inset-0 will-change-[clip-path]">
+        <div className="absolute inset-0">
+          <PhotoImg photo={HERO_PHOTO} w={2600} sizes="100vw" eager fallback={<VaranasiScene title="Varanasi ghats at dusk" align="bottom" />} />
+        </div>
+        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgb(8_23_13/0.82),rgb(8_23_13/0.35)_55%,transparent_80%)] max-md:bg-none" />
+        <div className="absolute inset-0 bg-[linear-gradient(0deg,rgb(8_23_13/0.95),rgb(8_23_13/0.35)_42%,transparent_65%,rgb(8_23_13/0.55))]" />
+        <Embers className="absolute inset-0 h-full w-full" />
+      </div>
+      {drawing && (
+        <svg viewBox="0 0 100 100" className="intro-mark" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+          <path pathLength={1} className="ln" d="M10 43 L50 9 L90 43" stroke="#f3f6f0" strokeWidth="3" />
+          <circle pathLength={1} className="ln" style={{ animationDelay: "0.2s" }} cx="50" cy="56" r="28" stroke="#d4ac3b" strokeWidth="2" />
+          <path pathLength={1} className="ln" style={{ animationDelay: "0.4s" }} d="M40 81.5 V49 a10 10 0 0 1 20 0 V81.5" stroke="#d4ac3b" strokeWidth="1.8" />
+          <g className="key" stroke="#eedb9e" strokeWidth="1.7">
+            <circle pathLength={1} className="ln" style={{ animationDelay: "0.5s" }} cx="50" cy="52.5" r="4.4" />
+            <path pathLength={1} className="ln" style={{ animationDelay: "0.55s" }} d="M50 57 V73" />
+            <path pathLength={1} className="ln" style={{ animationDelay: "0.8s" }} d="M50 66.5 H53.6" />
+            <path pathLength={1} className="ln" style={{ animationDelay: "0.8s" }} d="M50 70.5 H53.6" />
+          </g>
+        </svg>
+      )}
+      <div className="relative mx-auto flex min-h-[100svh] max-w-[1500px] flex-col justify-end px-5 pb-24 pt-28 sm:px-8 sm:pb-10">
+        <h1 key={s.lang} className="max-w-[17ch] text-[clamp(2.7rem,min(6.2vw,11vh),7rem)] text-white"><Words text={t("heroTitle")} delay={d} /></h1>
+        <div className="soft-in mt-5 flex flex-wrap items-center gap-x-8 gap-y-5 sm:mt-7" style={{ "--d": `${d + 0.7}s` } as CSSProperties}>
+          <p className="max-w-lg text-[17px] leading-relaxed text-white/85">{t("cardSub")}</p>
+          {!isMember && <Button variant="gold" onClick={() => go("/plans")}>{t("joinNow")}, {inr(rule(s, "membership_price"))} + GST</Button>}
+        </div>
+        <div className="soft-in mt-8 border-t border-white/25 pt-5 sm:mt-12" style={{ "--d": `${d + 1}s` } as CSSProperties}>
+          <SearchForm dark />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function CityDoor({ cityId, index }: { cityId: string; index: number }) {
   const { s, t, b } = useStore();
   const c = CITIES.find((x) => x.id === cityId)!;
   const n = s.hotels.filter((h) => h.cityId === c.id && h.status === "active").length;
   const other = s.lang === "en" ? c.name.hi : c.name.en;
-  const open = () => go("/search" + qs({ city: c.id, in: addDays(s.today, 3), out: addDays(s.today, 4), g: 2 }));
+  const ref = useRef<HTMLDivElement>(null);
+  // Phones: each pair of doors opens as it comes up the screen.
+  useScroll(ref, (el, r, vh) => {
+    if (window.innerWidth >= 1024) return;
+    el.style.setProperty("--o", calm() ? "1" : ease(range(vh - r.top, vh * 0.3, vh * 0.85)).toFixed(3));
+  });
   return (
-    <Reveal>
-      <article className="grid items-center gap-8 md:grid-cols-12 md:gap-12">
-        <button onClick={open} className={cx("group relative block aspect-[4/3] overflow-hidden rounded-[28px] shadow-[var(--shadow-lift)] md:col-span-7", flip && "md:order-2")} aria-label={b(c.name)}>
-          <div className="absolute inset-0 transition duration-[1.4s] ease-out group-hover:scale-[1.04]">
-            <PhotoImg photo={CITY_PHOTOS[c.id].card} w={1600} sizes="(max-width: 768px) 100vw, 60vw" fallback={<CityScene cityId={c.id} />} />
+    <div ref={ref} className="city door-col group min-w-0" data-i={index}>
+      <button
+        onClick={() => go("/search" + qs({ city: c.id, in: addDays(s.today, 3), out: addDays(s.today, 4), g: 2 }))}
+        className="block w-full text-left outline-offset-8"
+        aria-label={`${b(c.name)}, ${n} ${t("partnerHotels")}`}
+      >
+        <div className="relative">
+          <div className="arch door relative h-[118vw] max-h-[620px] bg-[#06110a] lg:h-[55vh]">
+            <div className="door-photo absolute inset-0"><PhotoImg photo={CITY_PHOTOS[c.id].card} w={1600} sizes="(max-width: 1024px) 100vw, 45vw" fallback={<CityScene cityId={c.id} />} /></div>
+            <div className="absolute inset-0 bg-[linear-gradient(0deg,rgb(8_23_13/0.92),rgb(8_23_13/0.25)_38%,transparent_60%)]" />
+            <div className="absolute inset-x-0 bottom-0 p-5 pb-7 text-center">
+              <div className="font-display text-xl text-gold-200">{other}</div>
+              <div className="font-display text-[clamp(2.2rem,3.2vw,3.4rem)] leading-none text-white">{b(c.name)}</div>
+            </div>
+            <div className="leaf leaf-l" aria-hidden><span className="knob right-[7%]" /></div>
+            <div className="leaf leaf-r" aria-hidden><span className="knob left-[7%]" /></div>
           </div>
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0b2012]/40 to-transparent opacity-0 transition duration-500 group-hover:opacity-100" />
-          <span className="absolute left-5 top-5 font-display text-6xl text-white/90 drop-shadow-sm">{String(index + 1).padStart(2, "0")}</span>
-        </button>
-        <div className={cx("md:col-span-5", flip && "md:order-1")}>
-          <div className="font-display text-2xl text-gold-500">{other}</div>
-          <h3 className="mt-1 font-display text-5xl text-brand-800 sm:text-6xl">{b(c.name)}</h3>
-          <div className="mt-4 h-px w-16 bg-gold-400" />
-          <p className="mt-5 text-[17px] font-light leading-relaxed text-stone-700">{b(c.story)}</p>
-          <ul className="mt-6 space-y-2.5">
-            {c.highlights.map((h) => (
-              <li key={h.en} className="flex items-start gap-3 text-[15px] text-stone-700">
-                <span className="mt-2 h-1.5 w-1.5 shrink-0 rotate-45 bg-gold-400" />
-                {b(h)}
+          <div className="spill pointer-events-none absolute inset-x-0 top-full h-24" aria-hidden />
+        </div>
+        <div className="relative pt-5">
+          <p className="line-clamp-3 lg:line-clamp-2 text-[15px] leading-relaxed text-white/75">{b(c.story)}</p>
+          <span className="link-draw mt-3 inline-block pb-0.5 text-[15px] font-medium text-gold-200">{t("exploreCity")} ({n})</span>
+        </div>
+      </button>
+    </div>
+  );
+}
+
+function CityDoors() {
+  const { t } = useStore();
+  const ref = useRef<HTMLElement>(null);
+  // Desktop: the section holds still while the four pairs of doors swing open, left to right.
+  useScroll(ref, (el, r, vh) => {
+    if (window.innerWidth < 1024) return;
+    const p = calm() ? 1 : range(vh * 0.35 - r.top, 0, el.offsetHeight - vh * 0.75);
+    el.querySelectorAll<HTMLElement>(".door-col").forEach((d, i) => d.style.setProperty("--o", ease(range(p, i * 0.16, i * 0.16 + 0.42)).toFixed(3)));
+  });
+  return (
+    <section ref={ref} id="cities" className="bg-night text-white lg:h-[210vh]">
+      <div className="mx-auto flex max-w-[1500px] flex-col justify-center px-5 py-20 sm:px-8 lg:sticky lg:top-0 lg:h-screen lg:py-0 lg:pt-20">
+        <div className="mb-10 flex flex-wrap items-end justify-between gap-x-10 gap-y-3 lg:mb-7">
+          <h2 className="text-[clamp(2.6rem,5vw,5rem)] leading-none">{t("doorsTitle")}</h2>
+          <p className="max-w-xs text-white/75">{t("doorsSub")}</p>
+        </div>
+        <div className="cities flex flex-col gap-16 lg:flex-row lg:gap-6">
+          {CITIES.map((c, i) => <CityDoor key={c.id} cityId={c.id} index={i} />)}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// The card on the left lives through the three steps you read on the right.
+function CardStory() {
+  const { s, t, b } = useStore();
+  const isMember = s.member.membership?.status === "active";
+  const full = rule(s, "membership_points"), night = rule(s, "single_night_points");
+  const [step, setStep] = useState(0);
+  const ref = useRef<HTMLDivElement>(null);
+  useScroll(ref, (el, _r, vh) => {
+    const items = [...el.querySelectorAll<HTMLElement>("[data-step]")];
+    let k = 0;
+    items.forEach((x, i) => { if (x.getBoundingClientRect().top < vh * 0.62) k = i + 1; });
+    setStep(k);
+  });
+  const balance = useCount(step === 0 ? 0 : step < 3 ? full : full - night);
+  const turn = ["rotateY(-32deg) rotateX(14deg) rotateZ(-7deg)", "rotateY(-14deg) rotateX(8deg) rotateZ(-4deg)", "rotateY(16deg) rotateX(6deg) rotateZ(4deg)", "rotateY(0) rotateX(0) rotateZ(0)"][step];
+  const steps = [t("step1"), t("step2"), t("step3")];
+  return (
+    <section className="bg-ivory">
+      <div className="mx-auto max-w-[1500px] px-5 pt-24 sm:px-8 lg:pt-36">
+        <h2 className="max-w-[14ch] text-[clamp(2.8rem,6vw,6rem)] leading-[1.02] text-brand-800">{t("cardTitle")}</h2>
+        <div ref={ref} className="mt-10 grid gap-x-16 lg:mt-0 lg:grid-cols-2">
+          <div className="sticky top-[64px] z-10 -mx-5 flex flex-col items-center self-start bg-gradient-to-b from-ivory from-85% to-transparent px-8 pb-10 pt-6 sm:mx-0 lg:top-0 lg:h-screen lg:justify-center lg:bg-none lg:pt-20">
+            <Tilt className="w-full max-w-[300px] sm:max-w-[440px] xl:max-w-[540px]">
+              <div className="transition-transform duration-1000 ease-[cubic-bezier(0.2,0.8,0.2,1)]" style={{ transform: turn }}>
+                <MemberCard sample balance={balance} className="!max-w-none" />
+              </div>
+            </Tilt>
+            <p className={cx("mt-7 h-6 text-brand-800 transition-opacity duration-500 lg:mt-12", step === 3 ? "opacity-100" : "opacity-0")} aria-hidden={step !== 3}>
+              {b({ en: `One night in Kashi: ${pts(night)} points`, hi: `काशी में एक रात: ${pts(night)} पॉइंट्स` })}
+            </p>
+          </div>
+          <ol className="relative">
+            {steps.map((x, i) => (
+              <li key={i} data-step className="flex min-h-[46vh] flex-col justify-center border-brand-800/15 lg:min-h-[78vh] lg:[&:not(:first-child)]:border-t">
+                <span className={cx("font-display text-7xl transition-colors duration-700", step === i + 1 ? "text-gold-400" : "text-brand-200")}>{i + 1}</span>
+                <p className={cx("mt-4 max-w-md text-[clamp(1.4rem,2vw,1.9rem)] leading-snug transition-colors duration-700", step === i + 1 ? "text-brand-800" : "text-brand-800/45")}>{x}</p>
+                {i === 2 && <div className="mt-8"><Button onClick={() => go(isMember ? "/wallet" : "/plans")}>{isMember ? t("goWallet") : `${t("joinNow")}, ${inr(rule(s, "membership_price"))} + GST`}</Button></div>}
               </li>
             ))}
-          </ul>
-          <div className="mt-8 flex flex-wrap items-center gap-4">
-            <Button onClick={open}>{t("exploreCity")} · {b(c.name)}</Button>
-            <span className="text-xs font-semibold uppercase tracking-[0.16em] text-gold-500">{n} {t("partnerHotels")}</span>
-          </div>
+          </ol>
         </div>
-      </article>
-    </Reveal>
+      </div>
+    </section>
   );
 }
 
 export function Home() {
-  const { s, t, b } = useStore();
-  const isMember = s.member.membership?.status === "active";
-  const activeHotels = s.hotels.filter((h) => h.status === "active").length;
-  const nightsPerYear = Math.floor(rule(s, "membership_points") / rule(s, "single_night_points"));
-  const heroPar = useParallax(0.25);
-  const endPar = useParallax(0.12);
-  const why = [
-    { icon: "check", title: t("promise1t"), body: t("promise1") },
-    { icon: "swap", title: t("promise2t"), body: t("promise2") },
-    { icon: "undo", title: t("promise3t"), body: t("promise3") },
-    { icon: "star", title: t("promise4t"), body: t("promise4") },
-  ];
-  const steps = [t("step1"), t("step2"), t("step3")];
-
+  const { t } = useStore();
+  const promises = ([1, 2, 3, 4] as const).map((i) => ({ title: t(`promise${i}t`), body: t(`promise${i}`) }));
   return (
-    <div className="space-y-24 sm:space-y-32">
-      {/* Cinematic hero, edge to edge */}
-      <section className="full-bleed -mt-6 sm:-mt-10">
-        <div className="grain relative flex min-h-[82svh] items-end overflow-hidden sm:min-h-[90svh]">
-          <div ref={heroPar} className="ken-burns-off absolute inset-0 will-change-transform">
-            <PhotoImg photo={HERO_PHOTO} w={2600} sizes="100vw" eager fallback={<VaranasiScene title="Varanasi ghats at dusk" align="bottom" />} />
-          </div>
-          <div className="absolute inset-0 bg-gradient-to-r from-[#08170d]/90 via-[#0b2012]/55 to-transparent" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#08170d]/85 via-transparent to-[#08170d]/30" />
-          <div className="relative z-[2] mx-auto w-full max-w-6xl px-5 pb-40 pt-28 text-white sm:px-4 sm:pb-48">
-            <Reveal>
-              <span className="eyebrow !text-gold-300">{t("heroEyebrow")}</span>
-              <h1 className="mt-5 max-w-3xl text-[3rem] text-ivory sm:text-[5.25rem]">{t("heroTitle")}</h1>
-              <p className="mt-6 max-w-xl text-[16px] font-light leading-relaxed text-white/85 sm:text-lg">{t("heroSub")}</p>
-              <div className="mt-9 flex flex-wrap items-center gap-5">
-                {!isMember && (
-                  <Button variant="gold" onClick={() => go("/plans")}>
-                    {t("joinNow")} · {inr(rule(s, "membership_price"))} + GST
-                  </Button>
-                )}
-                <button onClick={() => document.getElementById("cities")?.scrollIntoView({ behavior: "smooth" })} className="link-draw pb-1 text-sm font-medium tracking-wide text-white/90">
-                  {t("exploreCity")} ↓
-                </button>
+    <div>
+      <Hero />
+      <CityDoors />
+      <CardStory />
+
+      <section className="bg-ivory">
+        <div className="mx-auto max-w-[1500px] px-5 py-24 sm:px-8 lg:py-36">
+          <h2 className="mb-10 text-[clamp(2.6rem,5vw,5rem)] leading-none text-brand-800 lg:mb-16">{t("promiseTitle")}</h2>
+          <dl className="border-t border-brand-800/20">
+            {promises.map((x) => (
+              <div key={x.title} className="promise relative grid gap-x-16 gap-y-3 border-b border-brand-800/20 py-8 lg:grid-cols-2 lg:py-11">
+                <dt className="relative font-display text-[clamp(1.8rem,3vw,2.9rem)] leading-tight text-brand-800">{x.title}</dt>
+                <dd className="relative max-w-xl self-center text-[17px] leading-relaxed text-stone-700">{x.body}</dd>
               </div>
-            </Reveal>
-          </div>
-        </div>
-        <div className="relative z-10 mx-auto -mt-28 max-w-6xl px-4 sm:-mt-32">
-          <Reveal delay={150}>
-            <div className="rounded-[26px] bg-white p-5 ring-1 ring-gold-200/70 shadow-[0_40px_80px_-40px_rgba(8,26,14,0.55)] sm:p-7">
-              <div className="mb-4 flex items-baseline justify-between gap-4">
-                <div className="font-display text-2xl text-brand-800">{t("whereTo")}</div>
-                <Ornament className="hidden sm:flex" />
-              </div>
-              <SearchForm />
-            </div>
-          </Reveal>
+            ))}
+          </dl>
+          <p className="mt-5 text-sm text-stone-500">{t("pendingPolicy")}</p>
         </div>
       </section>
 
-      {/* Stats band */}
-      <Reveal>
-        <section className="grid grid-cols-2 sm:grid-cols-4">
-          {[
-            { n: String(CITIES.length), l: t("statCities") },
-            { n: String(activeHotels), l: t("statHotels") },
-            { n: pts(rule(s, "membership_points")), l: t("statPoints") },
-            { n: `${nightsPerYear}`, l: t("statNights") },
-          ].map((x, i) => (
-            <div key={x.l} className={cx("px-4 py-5 text-center", i > 0 && "sm:border-l sm:border-gold-200", i % 2 === 1 && "border-l border-gold-200 sm:border-l")}>
-              <div className="font-display text-5xl text-brand-800 tabular-nums sm:text-6xl">{x.n}</div>
-              <div className="mt-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-500">{x.l}</div>
-            </div>
-          ))}
-        </section>
-      </Reveal>
-
-      {/* Editorial city stories */}
-      <section id="cities" className="scroll-mt-24">
-        <Reveal><SectionHead eyebrow={t("heroEyebrow")} title={b({ en: "Four cities, one membership", hi: "चार शहर, एक सदस्यता" })} /></Reveal>
-        <div className="space-y-20 sm:space-y-28">
-          {CITIES.map((c, i) => <CityStory key={c.id} cityId={c.id} flip={i % 2 === 1} index={i} />)}
-        </div>
-      </section>
-
-      {/* How it works */}
-      <section>
-        <Reveal><SectionHead title={t("howItWorks")} /></Reveal>
-        <ol className="relative grid gap-10 md:grid-cols-3 md:gap-8">
-          <div className="gold-rule absolute left-[16%] right-[16%] top-7 hidden md:block" aria-hidden />
-          {steps.map((x, i) => (
-            <Reveal key={i} delay={i * 120}>
-              <li className="relative text-center">
-                <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-white font-display text-2xl text-brand-800 ring-1 ring-gold-300 shadow-[var(--shadow-card)]">
-                  {i + 1}
-                </span>
-                <p className="mx-auto mt-4 max-w-xs text-[15px] leading-relaxed text-stone-700">{x}</p>
-              </li>
-            </Reveal>
-          ))}
-        </ol>
-      </section>
-
-      {/* Membership spotlight */}
-      <Reveal>
-        <section className="grain relative overflow-hidden rounded-[32px] bg-[radial-gradient(110%_120%_at_100%_0%,#1a4529_0%,#0f2c19_60%,#091a0f_100%)] text-white">
-          <div className="relative z-[2] grid items-center gap-12 p-8 sm:p-16 md:grid-cols-2">
-            <div>
-              <span className="eyebrow !text-gold-300">{t("membership")}</span>
-              <h2 className="mt-3 text-5xl text-ivory sm:text-6xl">{t("cardTitle")}</h2>
-              <Ornament className="mt-5 !justify-start" light />
-              <p className="mt-5 font-light leading-relaxed text-white/75">{t("cardSub")}</p>
-              <ul className="mt-6 space-y-3">
-                {[t("cardPoint1"), t("cardPoint2"), t("cardPoint3")].map((x) => (
-                  <li key={x} className="flex items-center gap-3 text-sm text-white/90">
-                    <span className="grid h-6 w-6 place-items-center rounded-full ring-1 ring-gold-300/60 text-gold-300"><Ico name="check" className="h-3.5 w-3.5" /></span>
-                    {x}
-                  </li>
-                ))}
-              </ul>
-              <Button variant="gold" className="mt-9" onClick={() => go(isMember ? "/wallet" : "/plans")}>
-                {isMember ? t("goWallet") : `${t("joinNow")} · ${inr(rule(s, "membership_price"))} + GST`}
-              </Button>
-            </div>
-            <div className="flex justify-center md:justify-end">
-              <MemberCard sample={!isMember} className="rotate-[-6deg] transition duration-700 hover:rotate-0 hover:scale-[1.03]" />
-            </div>
-          </div>
-        </section>
-      </Reveal>
-
-      {/* The MOS promise */}
-      <section className="relative">
-        <Reveal><SectionHead eyebrow={t("promiseEyebrow")} title={t("promiseTitle")} /></Reveal>
-        <div className="grid gap-px overflow-hidden rounded-[28px] bg-gold-200/70 ring-1 ring-gold-200/70 sm:grid-cols-2 lg:grid-cols-4">
-          {why.map((w, i) => (
-            <Reveal key={w.title} delay={i * 90} className="h-full">
-              <div className="group h-full bg-white p-7 transition duration-500 hover:bg-ivory sm:p-8">
-                <div className="flex items-center justify-between">
-                  <span className="grid h-12 w-12 place-items-center rounded-full bg-brand-800 text-gold-300 ring-4 ring-gold-100 transition duration-500 group-hover:scale-105"><Ico name={w.icon} className="h-5 w-5" /></span>
-                  <span className="font-display text-4xl text-gold-200 tabular-nums">{String(i + 1).padStart(2, "0")}</span>
-                </div>
-                <h3 className="mt-6 font-display text-[1.7rem] leading-tight text-brand-800">{w.title}</h3>
-                <p className="mt-3 text-sm leading-relaxed text-stone-600">{w.body}</p>
-              </div>
-            </Reveal>
-          ))}
-        </div>
-        <p className="mt-4 text-center text-xs text-stone-500">{t("pendingPolicy")}</p>
-      </section>
-
-      {/* Closing band, edge to edge */}
-      <section className="full-bleed">
-        <div className="grain relative flex min-h-[60svh] items-center overflow-hidden">
-          <div ref={endPar} className="absolute inset-0 will-change-transform">
-            <PhotoImg photo={CITY_PHOTOS.varanasi.banner} w={2600} sizes="100vw" fallback={<CityScene cityId="ayodhya" />} />
-          </div>
-          <div className="absolute inset-0 bg-gradient-to-r from-[#08170d]/90 via-[#0b2012]/60 to-[#0b2012]/20" />
-          <div className="relative z-[2] mx-auto w-full max-w-6xl px-5 py-20 text-white sm:px-4">
-            <Reveal>
-              <span className="eyebrow !text-gold-300">MOS · My Own Space</span>
-              <h2 className="mt-3 max-w-2xl text-5xl text-ivory sm:text-7xl">{t("ctaTitle")}</h2>
-              <p className="mt-4 max-w-md font-light text-white/80">{t("ctaSub")}</p>
-              <Button variant="gold" className="mt-8" onClick={() => go("/search")}>
-                <Ico name="search" className="h-4 w-4" /> {t("search")}
-              </Button>
-            </Reveal>
-          </div>
+      <section className="relative overflow-hidden bg-[linear-gradient(180deg,#0b2012_0%,#0b2012_7%,#133d2e_12%,#0a2219_55%,#0b2012_100%)] text-white">
+        <River className="absolute inset-0 h-full w-full cursor-pointer touch-pan-y" label={t("riverAlt")} />
+        <div className="pointer-events-none relative mx-auto flex min-h-[92svh] max-w-[1500px] flex-col items-center justify-center px-5 py-28 text-center sm:px-8">
+          <h2 className="text-[clamp(3rem,7.5vw,7.5rem)] leading-[1.02] [text-shadow:0_4px_40px_rgb(6_17_10/0.9)]">{t("ctaTitle")}</h2>
+          <p className="mt-5 text-lg text-white/85 [text-shadow:0_2px_16px_rgb(6_17_10/1)]">{t("riverHint")}</p>
+          <Button variant="gold" className="pointer-events-auto mt-9" onClick={() => go("/search")}>{t("search")}</Button>
         </div>
       </section>
     </div>

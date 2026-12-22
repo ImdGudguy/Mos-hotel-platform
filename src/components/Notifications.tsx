@@ -54,20 +54,20 @@ export function NotificationBell() {
           setOpen((o) => !o);
           if (unread) act((d) => void (d.notifSeen = notes[0]?.ts ?? d.notifSeen));
         }}
-        className="relative grid h-9 w-9 place-items-center rounded-full border border-gold-300 text-brand-800"
+        className="relative grid h-9 w-9 place-items-center rounded-full text-white/90 hover:text-white"
         aria-label={`${t("notifications")}${unread ? ` (${unread})` : ""}`}
         aria-expanded={open}
       >
         <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9zM10 20a2 2 0 0 0 4 0" />
         </svg>
-        {unread > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-brand-700 px-1 text-[10px] font-bold text-white ring-2 ring-white">{unread}</span>}
+        {unread > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-brand-700 px-1 text-xs font-bold text-white ring-2 ring-white">{unread}</span>}
       </button>
       {open && (
-        <div className="fixed inset-x-3 top-16 z-50 max-h-[70vh] overflow-y-auto rounded-2xl bg-white shadow-[var(--shadow-lift)] ring-1 ring-gold-200/70 sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 sm:w-96">
+        <div className="fixed inset-x-3 top-16 z-50 max-h-[70vh] overflow-y-auto rounded-2xl bg-white shadow-[var(--shadow-lift)] ring-1 ring-gold-200/70 sm:absolute sm:inset-x-auto sm:right-0 sm:top-11 text-stone-900 sm:w-96">
           <div className="sticky top-0 flex items-center justify-between border-b border-stone-100 bg-white px-4 py-3">
             <span className="font-display text-xl text-brand-800">{t("notifications")}</span>
-            <span className="text-[11px] text-stone-500">SMS · WhatsApp · Email</span>
+            <span className="text-xs text-stone-500">SMS · WhatsApp · Email</span>
           </div>
           {!notes.length && <p className="p-5 text-sm text-stone-500">{t("noNotifications")}</p>}
           <ul>
@@ -78,7 +78,7 @@ export function NotificationBell() {
                   <span className="min-w-0">
                     <span className="block text-sm font-semibold text-stone-900">{t(n.key)}</span>
                     <span className="block truncate text-xs text-stone-500">{n.detail}</span>
-                    <span className="block text-[11px] text-stone-400">{fmtDate(n.ts.slice(0, 10), s.lang)} {n.ts.slice(11, 16)}</span>
+                    <span className="block text-xs text-stone-400">{fmtDate(n.ts.slice(0, 10), s.lang)} {n.ts.slice(11, 16)}</span>
                   </span>
                 </button>
               </li>

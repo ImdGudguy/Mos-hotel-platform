@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Cormorant Garamond", "Tiro Devanagari Hindi", Georgia, serif;
+  --font-display: "Marcellus", "Tiro Devanagari Hindi", Georgia, serif;
   --font-sans: "Outfit", "Mukta", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", "Nirmala UI", sans-serif;
   --shadow-card: 0 1px 2px rgb(20 30 22 / 0.03), 0 12px 32px -18px rgb(20 45 28 / 0.22);
   --shadow-lift: 0 2px 6px rgb(20 30 22 / 0.05), 0 24px 48px -20px rgb(20 59 33 / 0.38);
@@ -20,7 +20,14 @@
   --color-gold-300: #e2c467;
   --color-gold-400: #d4ac3b;
   --color-gold-500: #a5821f;
-  --color-ivory: #fbf9f3;
+  --color-ivory: #f3f6f0;
+  --color-night: #0b2012;
+  /* Crisp edges; the arch is the one soft shape on the site */
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 3px;
+  --radius-2xl: 4px;
+  --radius-3xl: 4px;
   --color-ink: #1c1917;
 }
 
@@ -65,32 +72,31 @@ input[type="date"] {
   }
 }
 
-/* Serif display headings: Cormorant for English, Tiro Devanagari for Hindi */
+/* Headings: Marcellus (cut like a stone inscription), Tiro Devanagari for Hindi */
 h1,
 h2,
 .font-display {
   font-family: var(--font-display);
-  font-weight: 600 !important;
-  letter-spacing: -0.01em;
-  /* Cormorant defaults to old-style figures (1 looks like I); use lining figures */
-  font-variant-numeric: lining-nums;
-  font-feature-settings: "lnum" 1;
+  font-weight: 400 !important;
+  letter-spacing: -0.012em;
 }
 h1 {
-  line-height: 1.02;
+  line-height: 1.04;
 }
 :lang(hi) h1,
 :lang(hi) h2 {
   font-family: "Tiro Devanagari Hindi", var(--font-display);
-  font-weight: 400 !important;
   letter-spacing: 0;
+  line-height: 1.25;
 }
 .eyebrow {
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font-size: 0.95rem;
+  font-weight: 500;
   color: var(--color-gold-500);
+}
+:focus-visible {
+  outline: 2px solid var(--color-gold-400);
+  outline-offset: 3px;
 }
 .gold-text {
   background: linear-gradient(100deg, #b8893b, #f1d999 45%, #b8893b 70%, #e7c97f);
@@ -103,38 +109,100 @@ h1 {
   background: linear-gradient(90deg, transparent, var(--color-gold-300), transparent);
 }
 
-/* Gentle motion; all of it stops under prefers-reduced-motion (above) */
-@keyframes fade-up {
-  from { opacity: 0; transform: translateY(18px); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes page-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-@keyframes slow-zoom {
-  from { transform: scale(1); }
-  to { transform: scale(1.08); }
-}
+/* ---------- Motion. Everything here stops under prefers-reduced-motion ---------- */
 @keyframes sheen {
   0% { transform: translateX(-120%) skewX(-18deg); }
-  60%, 100% { transform: translateX(220%) skewX(-18deg); }
+  60%, 100% { transform: translateX(320%) skewX(-18deg); }
 }
-.reveal { opacity: 0; }
-.reveal.in { animation: fade-up 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-.page-in { animation: page-in 0.45s ease both; }
-.ken-burns { animation: slow-zoom 18s ease-in-out infinite alternate; }
 .sheen::after {
   content: "";
   position: absolute;
   inset: 0;
   width: 40%;
-  background: linear-gradient(90deg, transparent, rgb(255 240 200 / 0.28), transparent);
-  animation: sheen 6s ease-in-out infinite;
+  background: linear-gradient(90deg, transparent, rgb(255 240 200 / 0.24), transparent);
+  animation: sheen 7s ease-in-out infinite;
   pointer-events: none;
 }
+
+/* The arched door from the MOS logo, used as a window for photos */
+.arch {
+  border-radius: 999px 999px 0 0;
+  overflow: hidden;
+}
+
+/* --- Opening: the logo draws itself, the key turns, the door becomes the photo --- */
+.hero-photo {
+  /* top edge follows the scroll, so the arch stays in view as it closes */
+  clip-path: inset(calc(var(--p, 0) * 92svh) calc(var(--p, 0) * 24vw) 0 calc(var(--p, 0) * 24vw) round calc(var(--p, 0) * 26vw) calc(var(--p, 0) * 26vw) 0 0);
+}
+@keyframes door-open {
+  from { clip-path: inset(calc(44% - 33px) calc(50% - 30px) calc(56% - 94.5px) calc(50% - 30px) round 30px 30px 0 0); }
+  62% { clip-path: inset(9% 16vw 0 16vw round 34vw 34vw 0 0); }
+  to { clip-path: inset(0 0 0 0 round 0 0 0 0); }
+}
+@keyframes push-out { from { transform: scale(1.35); } to { transform: scale(1); } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes key-turn { 0% { transform: rotate(0); } 60% { transform: rotate(98deg); } 100% { transform: rotate(90deg); } }
+@keyframes mark-out { to { opacity: 0; transform: translate(-50%, -44%) scale(1.5); } }
+@keyframes word-up { from { transform: translateY(105%); } to { transform: none; } }
+@keyframes soft-in { from { opacity: 0; } to { opacity: 1; } }
+.intro .hero-photo { animation: door-open 1.7s cubic-bezier(0.6, 0, 0.3, 1) 1.6s both; }
+.intro .hero-photo > :first-child { animation: push-out 2.6s cubic-bezier(0.2, 0.7, 0.1, 1) 1.65s both; }
+.intro-mark { position: absolute; left: 50%; top: 44%; width: 300px; transform: translate(-50%, -50%); animation: mark-out 0.7s ease-in 1.75s both; pointer-events: none; }
+.intro-mark .ln { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 0.9s cubic-bezier(0.6, 0, 0.2, 1) both; }
+.intro-mark .key { transform-origin: 50px 52.5px; animation: key-turn 0.55s cubic-bezier(0.5, 0, 0.2, 1) 1.15s both; }
+.words > span { display: inline-block; overflow: hidden; vertical-align: bottom; padding: 0.06em 0 0.16em; margin-bottom: -0.16em; }
+.words > span > span { display: inline-block; animation: word-up 1s cubic-bezier(0.16, 0.9, 0.2, 1) both; animation-delay: calc(var(--d, 0s) + var(--i) * 70ms); }
+.soft-in { animation: soft-in 1s ease both; animation-delay: var(--d, 0s); }
+
+/* --- City doors: --o runs 0 (shut) to 1 (open) --- */
+.door { perspective: 1100px; }
+.leaf {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50.2%;
+  background:
+    linear-gradient(90deg, rgb(0 0 0 / 0.28), transparent 22%, transparent 78%, rgb(0 0 0 / 0.22)),
+    linear-gradient(180deg, #24603a, #143b21 60%, #0f2c19);
+  will-change: transform;
+}
+.leaf::before,
+.leaf::after {
+  content: "";
+  position: absolute;
+  border: 1px solid rgb(212 172 59 / 0.75);
+}
+.leaf-l { left: 0; transform-origin: 0 50%; transform: rotateY(calc(var(--o, 0) * 96deg)); }
+.leaf-r { right: 0; transform-origin: 100% 50%; transform: rotateY(calc(var(--o, 0) * -96deg)); }
+.leaf::before { left: 14%; right: 14%; top: 9%; bottom: 47%; }
+.leaf::after { left: 14%; right: 14%; top: 57%; bottom: 6%; }
+.leaf-l::before { border-radius: 999px 0 0 0; }
+.leaf-r::before { border-radius: 0 999px 0 0; }
+.knob { position: absolute; top: 53%; width: 14px; height: 14px; border: 2px solid #d4ac3b; border-radius: 50%; }
+.door-photo { transform: scale(calc(1.18 - var(--o, 0) * 0.18)); filter: brightness(calc(0.45 + var(--o, 0) * 0.55)); }
+/* light falling out of the open door */
+.spill { opacity: var(--o, 0); background: radial-gradient(50% 100% at 50% 0, rgb(238 219 158 / 0.3), transparent); }
+.city { flex: 1 1 0; transition: flex-grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@media (hover: hover) and (min-width: 1024px) {
+  .cities:hover .city { flex-grow: 0.82; }
+  .cities .city:hover, .cities .city:focus-within { flex-grow: 1.75; }
+}
+
+/* --- Page changes: the new page arrives through an arch, or a quick fade --- */
+::view-transition-group(root) { animation-duration: 0.7s; }
+::view-transition-old(root) { animation: none; }
+::view-transition-new(root) { animation: soft-in 0.35s ease both; mix-blend-mode: normal; }
+@keyframes arch-in {
+  from { clip-path: inset(100% 32vw 0 32vw round 18vw 18vw 0 0); }
+  to { clip-path: inset(0 0 0 0 round 0 0 0 0); }
+}
+html[data-go="door"]::view-transition-new(root) { animation: arch-in 0.7s cubic-bezier(0.7, 0, 0.15, 1) both; }
+html[data-go="door"]::view-transition-old(root) { animation: none; filter: brightness(0.6); }
 @media (prefers-reduced-motion: reduce) {
-  .reveal { opacity: 1; }
+  .intro-mark { display: none; }
+  .hero-photo { clip-path: none; }
+  ::view-transition-new(root), ::view-transition-old(root) { animation: none !important; }
 }
 
 /* Full-bleed: break out of the centred column to the screen edges */
@@ -187,3 +255,33 @@ h1 {
   to { opacity: 1; transform: none; }
 }
 .zoom-in { animation: zoom-in 0.35s ease both; }
+
+/* Search bar on dark photos: plain fields on a hairline instead of white boxes */
+.on-dark label > span { color: rgb(255 255 255 / 0.75); }
+.on-dark select,
+.on-dark input {
+  color: #fff;
+  color-scheme: dark;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid rgb(255 255 255 / 0.45);
+  border-radius: 0;
+  padding-left: 0;
+  font-size: 1.05rem;
+  min-height: 46px;
+}
+.on-dark select:focus,
+.on-dark input:focus { background: transparent; border-color: var(--color-gold-300); box-shadow: 0 1px 0 var(--color-gold-300); }
+.on-dark option { color: #10361f; background: #fff; }
+
+/* Promises: a green wash fills the row you are on */
+.promise::before {
+  content: "";
+  position: absolute;
+  inset: 0 -100vw;
+  background: #e3ebe0;
+  transform: scaleY(0);
+  transform-origin: 50% 100%;
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (hover: hover) { .promise:hover::before { transform: scaleY(1); } }

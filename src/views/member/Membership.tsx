@@ -5,6 +5,7 @@ import { available, carryPreview, ruleStatus, diffDays, expiredPoints, expiringS
 import { go, type Route } from "@/lib/router";
 import { Badge, Button, Card, cx, Notice, PageTitle, Stat, Table } from "@/components/ui";
 import type { LedgerType } from "@/lib/types";
+import { Tilt } from "@/components/motion";
 import { MemberCard } from "@/components/MemberCard";
 import { FaqList, faqs } from "./Help";
 import { Ico } from "@/components/art";
@@ -51,11 +52,11 @@ export function Plans() {
           return (
             <Card key={c.p} className={cx("relative flex flex-col overflow-hidden p-0", c.featured && "ring-1 ring-gold-300 md:-translate-y-2 shadow-[var(--shadow-lift)]")}>
               {c.tag && <span className="absolute right-4 top-4 z-10"><Badge tone={c.tag.tone}>{c.tag.text}</Badge></span>}
-              <div className={cx("flex justify-center px-6 pb-2 pt-8", c.featured ? "bg-[radial-gradient(120%_120%_at_50%_0%,#f6ecd6_0%,#fbf9f3_70%)]" : "bg-ivory")}>
+              <div className={cx("flex justify-center px-6 pb-2 pt-8", c.featured ? "bg-[radial-gradient(90%_120%_at_50%_0%,#24603a_0%,#0b2012_75%)] pb-8 pt-14" : "bg-brand-100 pb-8 pt-14")}>
                 {c.p === "membership" || c.p === "renewal" ? (
-                  <MemberCard sample={!active} className="max-w-[260px]" />
+                  <Tilt className="w-full max-w-[300px]"><MemberCard sample={!active} /></Tilt>
                 ) : (
-                  <div className="grid aspect-[1.6/1] w-full max-w-[260px] place-items-center rounded-[20px] border border-dashed border-gold-400 bg-white text-center">
+                  <div className="grid aspect-[1.6/1] w-full max-w-[260px] place-items-center rounded-2xl border border-brand-800/25 bg-white text-center">
                     <div>
                       <div className="font-display text-5xl text-brand-800">{c.p === "topup" ? "+" : ""}{pts(points)}</div>
                       <div className="text-sm font-semibold text-stone-600">{t("points")}</div>
@@ -64,7 +65,7 @@ export function Plans() {
                 )}
               </div>
               <div className="flex flex-1 flex-col p-6">
-                <div className="text-sm font-semibold uppercase tracking-wide text-brand-700">{c.title}</div>
+                <div className="text-sm font-semibold text-brand-700">{c.title}</div>
                 <div className="mt-2 font-display text-4xl text-brand-800">{inr(price)} <span className="text-base font-semibold text-stone-500">+ GST</span></div>
                 <div className="mt-1 flex flex-wrap items-baseline gap-x-2 text-lg font-bold text-stone-800">
                   {pts(points)} {t("points")}

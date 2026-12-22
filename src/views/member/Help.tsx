@@ -118,7 +118,7 @@ export function Help() {
 
   return (
     <div className="space-y-12">
-      <div className="relative -mx-4 overflow-hidden sm:mx-0 sm:rounded-[28px]">
+      <div className="relative -mx-4 overflow-hidden sm:mx-0 sm:rounded-2xl">
         <div className="absolute inset-0"><PhotoImg photo={CITY_PHOTOS.varanasi.card} w={1600} eager fallback={<CityScene cityId="varanasi" />} /></div>
         <div className="absolute inset-0 bg-gradient-to-r from-[#0b2012]/90 via-[#0f2c19]/60 to-transparent" />
         <div className="relative px-6 py-14 text-white sm:px-12 sm:py-20">

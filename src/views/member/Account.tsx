@@ -33,7 +33,7 @@ export function SignIn({ route }: { route: Route }) {
   };
 
   return (
-    <div className="mx-auto grid max-w-5xl overflow-hidden rounded-[28px] bg-white shadow-[var(--shadow-lift)] ring-1 ring-gold-200/60 md:grid-cols-2">
+    <div className="mx-auto grid max-w-5xl overflow-hidden rounded-2xl bg-white shadow-[var(--shadow-lift)] ring-1 ring-gold-200/60 md:grid-cols-2">
       <div className="relative hidden min-h-[520px] md:block">
         <PhotoImg photo={CITY_PHOTOS.ayodhya.card} w={1000} eager fallback={<CityScene cityId="ayodhya" />} />
         <div className="absolute inset-0 bg-gradient-to-t from-[#0b2012]/85 via-[#0b2012]/20 to-transparent" />
