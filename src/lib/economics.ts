@@ -42,9 +42,9 @@ export function livePlan(s: State): Plan {
 export function plans(s: State): Plan[] {
   const live = livePlan(s);
   const stated: Plan = { ...live, key: "stated", label: "MOS stated rules (v1.3)", single: 1000, consecutive: 2000, payout: 700, peakPct: 100, peakPayout: 700, price: 10000, points: 15000 };
-  const rec: Plan = { ...stated, key: "rec", label: "Recommended: flat 1,500 with peak dates", single: 1500, consecutive: 1500, peakPct: 150, peakPayout: 1000 };
+  const rec: Plan = { ...stated, key: "rec", label: "Decided: flat 1,500 with peak dates", single: 1500, consecutive: 1500, peakPct: 150, peakPayout: 1000 };
   const tiers: Plan = { ...stated, key: "tiers", label: "Keep two rates, single night at 1,500", single: 1500, consecutive: 2000, peakPct: 150, peakPayout: 1000 };
-  const yatra: Plan = { ...rec, key: "yatra", label: "Yatra plan, recommended rates", price: rule(s, "starter_price"), points: rule(s, "starter_points") };
+  const yatra: Plan = { ...rec, key: "yatra", label: "Yatra plan, decided rates", price: rule(s, "starter_price"), points: rule(s, "starter_points") };
   return [live, stated, rec, tiers, yatra];
 }
 

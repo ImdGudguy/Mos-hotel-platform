@@ -460,7 +460,7 @@ export function Economics() {
                 ];
               })}
             />
-            <p className="mt-3 text-xs text-stone-500">Unused points that expire stay with MOS. How that revenue is recognised, and how membership and stays are taxed, is for the CA to confirm (Decision 15).</p>
+            <p className="mt-3 text-xs text-stone-500">Unused points that expire stay with MOS. How that revenue is recognized, and how membership and stays are taxed, is for the CA to confirm (Decision 15).</p>
           </Card>
         </div>
         <Card className="h-fit p-5">
