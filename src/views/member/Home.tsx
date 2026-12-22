@@ -5,7 +5,7 @@ import { CITIES } from "@/lib/data";
 import { addDays, inr, pts, rule } from "@/lib/engine";
 import { go, qs } from "@/lib/router";
 import { Button, cx, Field, inputCls, PhotoImg } from "@/components/ui";
-import { calm, ease, Embers, range, River, Tilt, useCount, useScroll } from "@/components/motion";
+import { calm, Embers, range, River, Tilt, useCount, useScroll } from "@/components/motion";
 import { CITY_PHOTOS, HERO_PHOTO } from "@/lib/photos";
 import { CityScene, Ico, VaranasiScene } from "@/components/art";
 import { MemberCard } from "@/components/MemberCard";
@@ -127,13 +127,16 @@ function CityDoor({ cityId, index }: { cityId: string; index: number }) {
   const n = s.hotels.filter((h) => h.cityId === c.id && h.status === "active").length;
   const other = s.lang === "en" ? c.name.hi : c.name.en;
   const ref = useRef<HTMLDivElement>(null);
-  // Phones: each pair of doors opens as it comes up the screen.
-  useScroll(ref, (el, r, vh) => {
-    if (window.innerWidth >= 1024) return;
-    el.style.setProperty("--o", calm() ? "1" : ease(range(vh - r.top, vh * 0.3, vh * 0.85)).toFixed(3));
-  });
+  const [open, setOpen] = useState(false);
+  // Doors open on their own once a third of them is on screen, and stay open.
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setOpen(true); io.disconnect(); } }, { threshold: 0.35 });
+    io.observe(ref.current!);
+    return () => io.disconnect();
+  }, []);
+  const [now, setNow] = useState(false); // pointed at: skip the left-to-right wait
   return (
-    <div ref={ref} className="city door-col group min-w-0" data-i={index}>
+    <div ref={ref} className={cx("city door-col group min-w-0", open && "open")} style={{ "--wait": now ? "0s" : `calc(var(--stagger, 0) * ${index * 0.22}s)` } as CSSProperties} onPointerEnter={() => { setNow(true); setOpen(true); }}>
       <button
         onClick={() => go("/search" + qs({ city: c.id, in: addDays(s.today, 3), out: addDays(s.today, 4), g: 2 }))}
         className="block w-full text-left outline-offset-8"
@@ -143,7 +146,7 @@ function CityDoor({ cityId, index }: { cityId: string; index: number }) {
           <div className="arch door relative h-[118vw] max-h-[620px] bg-[#06110a] lg:h-[55vh]">
             <div className="door-photo absolute inset-0"><PhotoImg photo={CITY_PHOTOS[c.id].card} w={1600} sizes="(max-width: 1024px) 100vw, 45vw" fallback={<CityScene cityId={c.id} />} /></div>
             <div className="absolute inset-0 bg-[linear-gradient(0deg,rgb(8_23_13/0.92),rgb(8_23_13/0.25)_38%,transparent_60%)]" />
-            <div className="absolute inset-x-0 bottom-0 p-5 pb-7 text-center">
+            <div className="door-name absolute inset-x-0 bottom-0 p-5 pb-7 text-center">
               <div className="font-display text-xl text-gold-200">{other}</div>
               <div className="font-display text-[clamp(2.2rem,3.2vw,3.4rem)] leading-none text-white">{b(c.name)}</div>
             </div>
@@ -163,16 +166,9 @@ function CityDoor({ cityId, index }: { cityId: string; index: number }) {
 
 function CityDoors() {
   const { t } = useStore();
-  const ref = useRef<HTMLElement>(null);
-  // Desktop: the section holds still while the four pairs of doors swing open, left to right.
-  useScroll(ref, (el, r, vh) => {
-    if (window.innerWidth < 1024) return;
-    const p = calm() ? 1 : range(vh * 0.35 - r.top, 0, el.offsetHeight - vh * 0.75);
-    el.querySelectorAll<HTMLElement>(".door-col").forEach((d, i) => d.style.setProperty("--o", ease(range(p, i * 0.16, i * 0.16 + 0.42)).toFixed(3)));
-  });
   return (
-    <section ref={ref} id="cities" className="bg-night text-white lg:h-[210vh]">
-      <div className="mx-auto flex max-w-[1500px] flex-col justify-center px-5 py-20 sm:px-8 lg:sticky lg:top-0 lg:h-screen lg:py-0 lg:pt-20">
+    <section id="cities" className="bg-night text-white">
+      <div className="mx-auto flex max-w-[1500px] flex-col justify-center px-5 py-20 sm:px-8 lg:min-h-screen lg:[--stagger:1]">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-x-10 gap-y-3 lg:mb-7">
           <h2 className="text-[clamp(2.6rem,5vw,5rem)] leading-none">{t("doorsTitle")}</h2>
           <p className="max-w-xs text-white/75">{t("doorsSub")}</p>

@@ -155,7 +155,7 @@ h1 {
 .words > span > span { display: inline-block; animation: word-up 1s cubic-bezier(0.16, 0.9, 0.2, 1) both; animation-delay: calc(var(--d, 0s) + var(--i) * 70ms); }
 .soft-in { animation: soft-in 1s ease both; animation-delay: var(--d, 0s); }
 
-/* --- City doors: --o runs 0 (shut) to 1 (open) --- */
+/* --- City doors: open by themselves when they come into view, or at once when pointed at --- */
 .door { perspective: 1100px; }
 .leaf {
   position: absolute;
@@ -173,16 +173,27 @@ h1 {
   position: absolute;
   border: 1px solid rgb(212 172 59 / 0.75);
 }
-.leaf-l { left: 0; transform-origin: 0 50%; transform: rotateY(calc(var(--o, 0) * 96deg)); }
-.leaf-r { right: 0; transform-origin: 100% 50%; transform: rotateY(calc(var(--o, 0) * -96deg)); }
+.leaf,
+.door-photo,
+.door-name,
+.spill { transition-duration: 1.5s; transition-timing-function: cubic-bezier(0.6, 0, 0.15, 1); transition-delay: var(--wait, 0s); }
+.leaf, .door-photo { transition-property: transform, filter; }
+.leaf-l { left: 0; transform-origin: 0 50%; }
+.leaf-r { right: 0; transform-origin: 100% 50%; }
+.door-col.open .leaf-l, .door-col:focus-within .leaf-l { transform: rotateY(96deg); }
+.door-col.open .leaf-r, .door-col:focus-within .leaf-r { transform: rotateY(-96deg); }
+.door-name { opacity: 0; transition-property: opacity; }
+.door-col.open :is(.door-name, .spill), .door-col:focus-within :is(.door-name, .spill) { opacity: 1; }
+.door-col.open .door-name, .door-col:focus-within .door-name { transition-duration: 0.7s; transition-delay: calc(var(--wait, 0s) + 0.75s); }
+.door-col.open .door-photo, .door-col:focus-within .door-photo { transform: none; filter: none; }
 .leaf::before { left: 14%; right: 14%; top: 9%; bottom: 47%; }
 .leaf::after { left: 14%; right: 14%; top: 57%; bottom: 6%; }
 .leaf-l::before { border-radius: 999px 0 0 0; }
 .leaf-r::before { border-radius: 0 999px 0 0; }
 .knob { position: absolute; top: 53%; width: 14px; height: 14px; border: 2px solid #d4ac3b; border-radius: 50%; }
-.door-photo { transform: scale(calc(1.18 - var(--o, 0) * 0.18)); filter: brightness(calc(0.45 + var(--o, 0) * 0.55)); }
+.door-photo { transform: scale(1.18); filter: brightness(0.45); }
 /* light falling out of the open door */
-.spill { opacity: var(--o, 0); background: radial-gradient(50% 100% at 50% 0, rgb(238 219 158 / 0.3), transparent); }
+.spill { opacity: 0; transition-property: opacity; background: radial-gradient(50% 100% at 50% 0, rgb(238 219 158 / 0.3), transparent); }
 .city { flex: 1 1 0; transition: flex-grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
 @media (hover: hover) and (min-width: 1024px) {
   .cities:hover .city { flex-grow: 0.82; }

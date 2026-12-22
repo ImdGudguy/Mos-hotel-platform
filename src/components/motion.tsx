@@ -21,7 +21,6 @@ export function useScroll<T extends HTMLElement>(ref: RefObject<T | null>, fn: (
     return () => { window.removeEventListener("scroll", on); window.removeEventListener("resize", on); cancelAnimationFrame(raf); };
   }, [ref]);
 }
-export const ease = (x: number) => { const t = clamp(x); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
 export const range = (x: number, a: number, b: number) => clamp((x - a) / (b - a));
 
 // Counts smoothly to a number whenever it changes.
