@@ -108,7 +108,7 @@ export function PhotoImg({ photo, w = 1200, className, fallback, eager, sizes = 
   const [state, setState] = useState<"loading" | "ok" | "failed">("loading");
   if (state === "failed") return <div className={cx("h-full w-full", className)}>{fallback}</div>;
   return (
-    <div className={cx("relative h-full w-full overflow-hidden bg-stone-300", className)}>
+    <div className={cx("relative h-full w-full overflow-hidden bg-brand-900", className)}>
       {state === "loading" && <div className="absolute inset-0 opacity-60">{fallback}</div>}
       <img
         src={photo.src(w)}

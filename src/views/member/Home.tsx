@@ -90,7 +90,7 @@ function Hero() {
         <div className="absolute inset-0">
           <PhotoImg photo={HERO_PHOTO} w={2600} sizes="100vw" eager fallback={<VaranasiScene title="Varanasi ghats at dusk" align="bottom" />} />
         </div>
-        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgb(8_23_13/0.82),rgb(8_23_13/0.35)_55%,transparent_80%)] max-md:bg-none" />
+        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgb(8_23_13/0.82),rgb(8_23_13/0.35)_55%,transparent_80%)] max-md:bg-[linear-gradient(0deg,rgb(8_23_13/0.7),rgb(8_23_13/0.62)_70%,transparent_88%)]" />
         <div className="absolute inset-0 bg-[linear-gradient(0deg,rgb(8_23_13/0.95),rgb(8_23_13/0.35)_42%,transparent_65%,rgb(8_23_13/0.55))]" />
         <Embers className="absolute inset-0 h-full w-full" />
       </div>
