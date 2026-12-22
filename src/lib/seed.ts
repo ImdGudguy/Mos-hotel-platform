@@ -43,7 +43,7 @@ export function seedState(): State {
     const b: Booking = {
       id: id("MOS"), memberId: "m-" + name.split(" ")[0].toLowerCase(), memberName: name, hotelId, roomTypeId: room,
       checkIn, checkOut: addDays(checkIn, nights), nights, guests, guestName: name,
-      points: nights >= 2 ? 2000 * nights : 1000, cashCharge: guests > 2 ? 1000 * nights : 0, holds: [], status,
+      points: 1500 * nights, cashCharge: guests > 2 ? 1000 * nights : 0, holds: [], status,
       createdAt: `${created < today ? created : today}T09:30:00`, escalated: false, idConsent: true,
       history: [{ ts: `${created}T09:30:00`, status: "pending", actor: name, note: "Booking requested" }], ruleVersion: 1,
     };

@@ -253,7 +253,7 @@ export const T = {
   afterBooking: { en: "Points left after booking", hi: "बुकिंग के बाद बचे पॉइंट्स" },
   holdExplain: { en: "Points are held until the hotel confirms. If the hotel declines or does not reply in time, the points come back and any charge is refunded.", hi: "होटल के कन्फर्म करने तक पॉइंट्स होल्ड रहेंगे। होटल मना करे या समय पर जवाब न दे, तो पॉइंट्स वापस और शुल्क रिफंड होगा।" },
   cancelTerms: { en: "Free cancellation up to 2 days before check-in. After that, half the points are kept.", hi: "चेक-इन से 2 दिन पहले तक मुफ्त कैंसलेशन। उसके बाद आधे पॉइंट्स कट जाते हैं।" },
-  pendingPolicy: { en: "Draft policy, awaiting MOS approval", hi: "ड्राफ्ट नियम, MOS की मंज़ूरी बाकी" },
+  pendingPolicy: { en: "Policy wording pending legal review", hi: "नीति के शब्द कानूनी समीक्षा में" },
   agreeTerms: { en: "I agree to the booking and cancellation terms", hi: "मैं बुकिंग और कैंसलेशन की शर्तें मानता/मानती हूं" },
   idConsent: { en: "I consent to share my name and ID details with this hotel for check-in", hi: "मैं चेक-इन के लिए अपना नाम और ID इस होटल से साझा करने की सहमति देता/देती हूं" },
   confirmBooking: { en: "Request booking", hi: "बुकिंग का अनुरोध करें" },

@@ -1,7 +1,7 @@
 "use client";
 import { useState, type ReactNode } from "react";
 import { useRunAct, useStore } from "@/lib/store";
-import { available, carryPreview, diffDays, expiredPoints, expiringSoon, fmtDate, gstOn, heldPoints, inr, nightsLeft, productPoints, productPrice, pts, purchase, rule, ruleOn, termAfter, usedPoints, type Product } from "@/lib/engine";
+import { available, carryPreview, ruleStatus, diffDays, expiredPoints, expiringSoon, fmtDate, gstOn, heldPoints, inr, nightsLeft, productPoints, productPrice, pts, purchase, rule, ruleOn, termAfter, usedPoints, type Product } from "@/lib/engine";
 import { go, type Route } from "@/lib/router";
 import { Badge, Button, Card, cx, Notice, PageTitle, Stat, Table } from "@/components/ui";
 import type { LedgerType } from "@/lib/types";
@@ -21,7 +21,7 @@ export function Plans() {
   const carry = carryPreview(s);
   const cards: PlanCard[] = [];
   if (!m) {
-    if (ruleOn(s, "starter_enabled")) cards.push({ p: "starter", title: t("starterTitle"), note: t("starterNote"), enabled: true, tag: { text: t("proposed"), tone: "amber" } });
+    if (ruleOn(s, "starter_enabled")) cards.push({ p: "starter", title: t("starterTitle"), note: t("starterNote"), enabled: true, tag: ruleStatus(s, "starter_enabled") === "pending" ? { text: t("proposed"), tone: "amber" } : undefined });
     cards.push({ p: "membership", title: t("annual"), note: t("validFor"), enabled: true, featured: true, tag: { text: t("bestValue"), tone: "brand" } });
   } else {
     const renewExtra: ReactNode[] = [];

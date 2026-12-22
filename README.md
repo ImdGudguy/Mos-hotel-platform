@@ -28,16 +28,17 @@ and booking dates. **Reset all demo data** is in the same dialog.
 4. Book **Kashi Vishram Inn** for another date. It guarantees its rooms, so the booking is **confirmed instantly**.
 5. Search Varanasi for 29 Dec to 31 Dec: the New Year **peak dates** note appears and the peak night costs 150% of the points.
 6. Hotel portal → accept the Ganga Darshan request. Its settlement shows stays, no-show shares and peak nights.
-7. MOS Admin → **Economics**: the stated rates lose money on a member who books only single nights. "Load recommended rates" switches the whole demo to the flat 1,500 points a night, as Pending.
+7. MOS Admin → **Economics**: compare the v1.3 rates (which lose money on a member who books only single nights) with the decided flat 1,500 points a night. "Show v1.3 rates in the demo" switches the whole demo back for comparison.
 8. MOS Admin → Operations → "Hotel cannot host" on a confirmed stay: move the guest to another hotel at MOS's cost, or restore points with apology points.
 9. Member site → Account within 7 days of joining: cancel the membership for a full refund.
 10. Demo date → +365 days: unused points expire. Renew early before that, and up to 5,000 unused points carry forward for 90 days.
 
 ## Gap review (December 2026)
 
-The review of the business model and the prototype added, as configurable rules
-(Pending where MOS must decide) with a recommended value shown beside each in
-Admin → Rules:
+The review of the business model and the prototype added the rules below. On
+22 Dec 2026 MOS (co-owner Naveen) adopted the recommended value for every open
+decision, so they show as Approved in Admin → Rules. GST stays Pending until the
+CA confirms it. Every value is still editable in Admin.
 
 - **Unit economics:** Admin → Economics compares the stated rates, the
   recommended flat 1,500 points a night, and other options per membership, with

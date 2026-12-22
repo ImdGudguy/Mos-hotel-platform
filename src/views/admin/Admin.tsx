@@ -394,10 +394,10 @@ export function Economics() {
       for (const [k, v] of [["single_night_points", 1500], ["consecutive_points", 1500], ["gap_nights", 0]] as const) {
         const x = d.rules.find((y) => y.key === k)!;
         x.value = v;
-        x.status = "pending";
+        x.status = "approved";
       }
       d.ruleVersion += 1;
-      auditLog(d, ADMIN, `Loaded recommended booking rates (flat 1,500 points, gap rule off) as pending, v${d.ruleVersion}`);
+      auditLog(d, ADMIN, `Set the decided booking rates (flat 1,500 points, gap rule off), v${d.ruleVersion}`);
     });
   const restoreStated = () =>
     act((d) => {
@@ -477,9 +477,9 @@ export function Economics() {
             <Button variant="ghost" size="sm" onClick={() => setA(DEFAULT_ASSUMPTIONS)}>Reset assumptions</Button>
           </div>
           <div className="mt-6 space-y-2 border-t border-stone-100 pt-5">
-            <p className="text-xs text-stone-600">Try the recommended rates across the demo. They load as Pending, because points per night are MOS&apos;s decision.</p>
-            <Button className="w-full" onClick={applyRecommended}>Load recommended rates</Button>
-            <Button className="w-full" variant="secondary" onClick={restoreStated}>Restore MOS stated rates</Button>
+            <p className="text-xs text-stone-600">MOS adopted the flat 1,500 points a night on 22 Dec 2026. To show the owner the difference, switch the whole demo back to the v1.3 rates and then return.</p>
+            <Button className="w-full" variant="secondary" onClick={restoreStated}>Show v1.3 rates in the demo</Button>
+            <Button className="w-full" onClick={applyRecommended}>Back to decided rates</Button>
           </div>
         </Card>
       </div>
