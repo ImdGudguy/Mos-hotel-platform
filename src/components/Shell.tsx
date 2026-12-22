@@ -33,6 +33,7 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
   ];
   const adminNav = [
     { to: "/admin", label: "Dashboard", key: "admin" },
+    { to: "/admin/economics", label: "Economics", key: "economics" },
     { to: "/admin/ops", label: "Operations", key: "ops" },
     { to: "/admin/rules", label: "Rules", key: "rules" },
     { to: "/admin/members", label: "Members & points", key: "members" },
@@ -103,7 +104,7 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
       </div>
 
       <header className="sticky top-0 z-30 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:py-4">
+        <div className={cx("mx-auto flex items-center gap-3 px-4 py-3 sm:py-4", s.role === "admin" ? "max-w-7xl" : "max-w-6xl")}>
           <button onClick={() => go(ROLE_HOME[s.role])} aria-label="MOS home">
             <Logo sub={s.role === "member" ? "My Own Space" : s.role === "hotel" ? t("hp_title") : "Admin Panel"} />
           </button>
@@ -151,7 +152,7 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
           </div>
         </div>
         {/* tablet row (member/hotel) and admin's scrolling row */}
-        <div className={cx("relative", s.role !== "admin" ? "hidden sm:block md:hidden" : "")}>
+        <div className={cx("relative", s.role !== "admin" ? "hidden sm:block md:hidden" : "lg:hidden")}>
           <nav className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-2 pb-2 [scrollbar-width:none]" aria-label="Sections">
             {nav.map((n) => (
               <button
@@ -168,7 +169,31 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
         <div className="gold-rule" />
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:py-10">{children}</main>
+      {s.role === "admin" ? (
+        <div className="mx-auto max-w-7xl px-4 lg:grid lg:grid-cols-[220px_minmax(0,1fr)] lg:gap-10">
+          <aside className="hidden lg:block">
+            <nav className="sticky top-28 space-y-0.5 py-10" aria-label="Admin sections">
+              <div className="mb-3 px-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-500">MOS Admin</div>
+              {nav.map((n) => (
+                <button
+                  key={n.key}
+                  onClick={() => go(n.to)}
+                  className={cx(
+                    "flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm font-medium transition",
+                    active === n.key ? "bg-brand-800 text-gold-100 shadow-[0_8px_20px_-12px_rgb(20_59_33/0.8)]" : "text-stone-600 hover:bg-white hover:text-brand-800",
+                  )}
+                >
+                  {n.label}
+                  {active === n.key && <span className="h-1.5 w-1.5 rotate-45 bg-gold-300" />}
+                </button>
+              ))}
+            </nav>
+          </aside>
+          <main className="min-w-0 py-6 sm:py-10">{children}</main>
+        </div>
+      ) : (
+        <main className="mx-auto max-w-6xl px-4 py-6 sm:py-10">{children}</main>
+      )}
 
       {s.role !== "admin" && (
         <nav
@@ -196,7 +221,7 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
       )}
 
       {s.role === "admin" ? (
-        <footer className="mx-auto max-w-6xl px-4 pb-10 pt-4 text-xs text-stone-500">MOS Admin Panel · Prototype v0.2 for requirement v1.3</footer>
+        <footer className="mx-auto max-w-7xl px-4 pb-10 pt-4 text-xs text-stone-500 lg:pl-[276px]">MOS Admin Panel · Prototype v0.3 · requirement v1.3 with the December 2026 gap review</footer>
       ) : (
         <footer className="mt-10 bg-brand-800 text-brand-100">
           <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 pb-28 sm:grid-cols-2 sm:pb-12 lg:grid-cols-4">

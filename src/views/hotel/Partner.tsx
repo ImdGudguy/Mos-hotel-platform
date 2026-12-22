@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useStore } from "@/lib/store";
-import { addDays, fmtDate, inr, payoutFor, roomsLeft, setBookingStatus } from "@/lib/engine";
+import { addDays, fmtDate, inr, instantFor, payoutFor, peakOn, roomsLeft, rule, setBookingStatus, settles } from "@/lib/engine";
 import { Badge, Button, Card, cx, Field, HotelArt, inputCls, Modal, Notice, PageTitle, StatusBadge, Table } from "@/components/ui";
 import { Ico } from "@/components/art";
 import type { Booking } from "@/lib/types";
@@ -23,7 +23,7 @@ function HotelHeader() {
   const mine = s.bookings.filter((x) => x.hotelId === h.id);
   const pending = mine.filter((x) => x.status === "pending").length;
   const arrivals = mine.filter((x) => ["confirmed", "checked_in"].includes(x.status) && x.checkIn <= s.today && x.checkOut > s.today).length;
-  const due = mine.filter((x) => x.status === "completed").reduce((a, x) => a + payoutFor(s, x).total, 0);
+  const due = mine.filter(settles).reduce((a, x) => a + payoutFor(s, x).total, 0);
   return (
     <div className="relative -mx-4 mb-6 overflow-hidden sm:mx-0 sm:rounded-3xl">
       <HotelArt hotel={h} className="absolute inset-0" />
@@ -69,7 +69,7 @@ function GuestLine({ bk }: { bk: Booking }) {
 }
 
 export function PartnerHome() {
-  const { s, act, t } = useStore();
+  const { s, act, t, b } = useStore();
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [reason, setReason] = useState("No room available");
   const mine = s.bookings.filter((x) => x.hotelId === s.activeHotelId);
@@ -84,6 +84,9 @@ export function PartnerHome() {
 
       <section>
         <PageTitle title={t("hp_requests")} sub={t("hp_respondBy")} />
+        {instantFor(s, s.hotels.find((x) => x.id === s.activeHotelId)!) && (
+          <div className="mb-3"><Notice tone="emerald">{b({ en: "Your committed rooms are guaranteed to MOS, so bookings inside them arrive already confirmed. Requests here are only for rooms beyond your commitment.", hi: "आपके तय कमरे MOS के लिए पक्के हैं, इसलिए उनकी बुकिंग पहले से कन्फर्म आती है। यहां सिर्फ तय कमरों से ज़्यादा के अनुरोध आते हैं।" })}</Notice></div>
+        )}
         {!requests.length && <Notice tone="sky">{t("hp_noRequests")}</Notice>}
         <div className="grid gap-3">
           {requests.map((bk) => (
@@ -155,22 +158,34 @@ export function PartnerAvailability() {
   const { s, act, t, b } = useStore();
   const h = s.hotels.find((x) => x.id === s.activeHotelId)!;
   const days = Array.from({ length: 14 }, (_, i) => addDays(s.today, i));
+  const used = Object.keys(s.blackouts).filter((k) => k.startsWith(h.id + "|") && s.blackouts[k]).length;
+  const cap = rule(s, "blackout_cap_days");
   return (
     <div>
       <HotelHeader />
       <PageTitle title={t("hp_availability")} sub={t("hp_availSub")} />
+      <div className="mb-4 flex flex-wrap gap-3 text-sm">
+        <span className={cx("rounded-full px-3 py-1.5 font-semibold ring-1", used >= cap ? "bg-rose-50 text-rose-800 ring-rose-200" : "bg-white text-brand-800 ring-gold-200")}>
+          {b({ en: `Blackout days used: ${used} of ${cap} this year`, hi: `इस साल ब्लैकआउट दिन: ${cap} में से ${used}` })}
+        </span>
+        <span className="rounded-full bg-gold-100 px-3 py-1.5 font-semibold text-brand-800 ring-1 ring-gold-300">
+          ★ {b({ en: `Peak nights pay ${inr(rule(s, "peak_payout"))}`, hi: `पीक रातों पर ${inr(rule(s, "peak_payout"))} भुगतान` })}
+        </span>
+      </div>
       {h.rooms.map((r) => (
         <Card key={r.id} className="mb-4 p-4">
           <div className="mb-3 font-bold">{b(r.name)} <span className="text-sm font-normal text-stone-500">· {r.allotment} {t("hp_rooms")} / {t("night")}</span></div>
           <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
             {days.map((d) => {
               const blocked = !!s.blackouts[`${h.id}|${d}`];
+              const peak = peakOn(s, h.cityId, d);
               const left = roomsLeft(s, h.id, r.id, d);
               const key = `${h.id}|${r.id}|${d}`;
               const base = s.availabilityOverrides[key] ?? r.allotment;
               return (
-                <div key={d} className={cx("rounded-lg border p-2 text-center", blocked ? "border-rose-200 bg-rose-50" : "border-stone-200")}>
-                  <button className="w-full text-xs font-semibold text-stone-600" onClick={() => act((x) => void (x.blackouts[`${h.id}|${d}`] = !blocked))} title="Toggle blackout">
+                <div key={d} className={cx("rounded-lg border p-2 text-center", blocked ? "border-rose-200 bg-rose-50" : peak ? "border-gold-300 bg-gold-100/50" : "border-stone-200")} title={peak ? b(peak.name) : undefined}>
+                  <button className="w-full text-xs font-semibold text-stone-600 disabled:cursor-not-allowed" disabled={!blocked && used >= cap} onClick={() => act((x) => void (x.blackouts[`${h.id}|${d}`] = !blocked))} title="Toggle blackout">
+                    {peak && <span className="text-gold-500">★ </span>}
                     {fmtDate(d, s.lang).split(" ").slice(0, 2).join(" ")}
                   </button>
                   {blocked ? (
@@ -195,9 +210,16 @@ export function PartnerAvailability() {
 }
 
 export function PartnerSettlement() {
-  const { s, t } = useStore();
-  const done = s.bookings.filter((x) => x.hotelId === s.activeHotelId && x.status === "completed");
+  const { s, t, b } = useStore();
+  const done = s.bookings.filter((x) => x.hotelId === s.activeHotelId && settles(x));
   const total = done.reduce((a, x) => a + payoutFor(s, x).total, 0);
+  const kindLabel = (x: (typeof done)[number]) => {
+    const p = payoutFor(s, x);
+    if (p.kind === "share") return b({ en: `${x.status === "no_show" ? "No-show" : "Late cancellation"}: ${p.pct}% of payout`, hi: `${x.status === "no_show" ? "नहीं आए" : "देर से रद्द"}: भुगतान का ${p.pct}%` });
+    if (p.kind === "penalty") return b({ en: "Hotel failure deduction", hi: "होटल विफलता कटौती" });
+    if (p.peakNights) return b({ en: `${p.peakNights} peak night${p.peakNights > 1 ? "s" : ""}`, hi: `${p.peakNights} पीक रात` });
+    return null;
+  };
   return (
     <div>
       <HotelHeader />
@@ -207,12 +229,18 @@ export function PartnerSettlement() {
           head={[t("hp_stay"), t("hp_base"), t("hp_extra"), t("total")]}
           rows={done.map((x) => {
             const p = payoutFor(s, x);
-            return [<GuestLine key="g" bk={x} />, inr(p.base), p.extraPay ? inr(p.extraPay) : "—", <b key="t">{inr(p.total)}</b>];
+            const note = kindLabel(x);
+            return [
+              <div key="g"><GuestLine bk={x} />{note && <div className="mt-1"><Badge tone={p.kind === "penalty" ? "rose" : p.kind === "share" ? "amber" : "brand"}>{note}</Badge></div>}</div>,
+              inr(p.base),
+              p.extraPay ? inr(p.extraPay) : p.deduction ? <span key="d" className="text-rose-700">−{inr(p.deduction)}</span> : "—",
+              <b key="t" className={p.total < 0 ? "text-rose-700" : ""}>{inr(p.total)}</b>,
+            ];
           })}
           empty="—"
         />
       </Card>
-      <p className="mt-3 text-xs text-stone-500">Taxes on payout follow each hotel's GST status, set by MOS Admin. Settlement cycle pending MOS decision.</p>
+      <p className="mt-3 text-xs text-stone-500">{b({ en: `Paid every ${rule(s, "settlement_cycle_days")} days by bank transfer. Taxes on payout follow each hotel's GST status, set by MOS Admin.`, hi: `हर ${rule(s, "settlement_cycle_days")} दिन में बैंक ट्रांसफर से भुगतान। भुगतान पर टैक्स हर होटल की GST स्थिति के अनुसार।` })} <Badge tone="amber">{t("pendingPolicy")}</Badge></p>
     </div>
   );
 }

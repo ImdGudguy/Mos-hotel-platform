@@ -130,10 +130,10 @@ export function Home() {
   const heroPar = useParallax(0.25);
   const endPar = useParallax(0.12);
   const why = [
-    { icon: "shield", title: t("why1t"), body: t("why1") },
-    { icon: "temple", title: t("why2t"), body: t("why2") },
-    { icon: "language", title: t("why3t"), body: t("why3") },
-    { icon: "card", title: t("why4t"), body: t("why4") },
+    { icon: "check", title: t("promise1t"), body: t("promise1") },
+    { icon: "swap", title: t("promise2t"), body: t("promise2") },
+    { icon: "undo", title: t("promise3t"), body: t("promise3") },
+    { icon: "star", title: t("promise4t"), body: t("promise4") },
   ];
   const steps = [t("step1"), t("step2"), t("step3")];
 
@@ -249,20 +249,24 @@ export function Home() {
         </section>
       </Reveal>
 
-      {/* Why MOS */}
-      <section>
-        <Reveal><SectionHead title={t("whyTitle")} /></Reveal>
-        <div className="grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+      {/* The MOS promise */}
+      <section className="relative">
+        <Reveal><SectionHead eyebrow={t("promiseEyebrow")} title={t("promiseTitle")} /></Reveal>
+        <div className="grid gap-px overflow-hidden rounded-[28px] bg-gold-200/70 ring-1 ring-gold-200/70 sm:grid-cols-2 lg:grid-cols-4">
           {why.map((w, i) => (
-            <Reveal key={w.title} delay={i * 90}>
-              <div className="text-center sm:text-left">
-                <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-white text-brand-700 ring-1 ring-gold-300 shadow-[var(--shadow-card)] sm:mx-0"><Ico name={w.icon} className="h-6 w-6" /></span>
-                <h3 className="mt-5 font-display text-2xl text-brand-800">{w.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-stone-600">{w.body}</p>
+            <Reveal key={w.title} delay={i * 90} className="h-full">
+              <div className="group h-full bg-white p-7 transition duration-500 hover:bg-ivory sm:p-8">
+                <div className="flex items-center justify-between">
+                  <span className="grid h-12 w-12 place-items-center rounded-full bg-brand-800 text-gold-300 ring-4 ring-gold-100 transition duration-500 group-hover:scale-105"><Ico name={w.icon} className="h-5 w-5" /></span>
+                  <span className="font-display text-4xl text-gold-200 tabular-nums">{String(i + 1).padStart(2, "0")}</span>
+                </div>
+                <h3 className="mt-6 font-display text-[1.7rem] leading-tight text-brand-800">{w.title}</h3>
+                <p className="mt-3 text-sm leading-relaxed text-stone-600">{w.body}</p>
               </div>
             </Reveal>
           ))}
         </div>
+        <p className="mt-4 text-center text-xs text-stone-500">{t("pendingPolicy")}</p>
       </section>
 
       {/* Closing band, edge to edge */}

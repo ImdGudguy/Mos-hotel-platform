@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
 import { useStore } from "@/lib/store";
 import { AMENITIES, CITIES } from "@/lib/data";
-import { addDays, diffDays, fmtDate, hotelAvailable, priceStay, pts, rangeLeft } from "@/lib/engine";
+import { addDays, diffDays, fmtDate, hotelAvailable, instantFor, peaksInStay, priceStay, pts, rangeLeft, rule } from "@/lib/engine";
 import { go, qs, type Route } from "@/lib/router";
 import type { Hotel, State } from "@/lib/types";
 import { Badge, Button, Card, cx, HotelArt, Notice, Ornament, PageTitle, PhotoImg, Reveal, Verified } from "@/components/ui";
@@ -39,11 +39,46 @@ function CompareToggle({ id }: { id: string }) {
   );
 }
 
+export function Rating({ h, light }: { h: Hotel; light?: boolean }) {
+  const { t } = useStore();
+  return (
+    <span className={cx("inline-flex items-center gap-1 text-sm", light ? "text-white" : "text-stone-700")} title={`${h.rating.count} ${t("ratedStays")}`}>
+      <span className="text-gold-400">★</span>
+      <b className="tabular-nums">{h.rating.avg.toFixed(1)}</b>
+      <span className={cx("text-xs", light ? "text-white/70" : "text-stone-500")}>({h.rating.count})</span>
+    </span>
+  );
+}
+
+export function ConfirmChip({ h }: { h: Hotel }) {
+  const { s, t, b } = useStore();
+  return instantFor(s, h) ? (
+    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200"><Ico name="check" className="h-3.5 w-3.5" />{t("instantConfirm")}</span>
+  ) : (
+    <span className="inline-flex items-center gap-1 rounded-full bg-ivory px-2.5 py-1 text-xs font-medium text-stone-700 ring-1 ring-stone-200"><Ico name="clock" className="h-3.5 w-3.5 text-gold-500" />{b({ en: `Hotel confirms within ${rule(s, "confirm_hours")} hrs`, hi: `होटल ${rule(s, "confirm_hours")} घंटे में कन्फर्म करेगा` })}</span>
+  );
+}
+
+export function PeakNote({ cityId, checkIn, checkOut }: { cityId: string; checkIn: string; checkOut: string }) {
+  const { s, t, b } = useStore();
+  const peaks = peaksInStay(s, cityId, checkIn, checkOut);
+  if (!peaks.length) return null;
+  return (
+    <div className="flex items-start gap-3 rounded-2xl bg-gradient-to-r from-gold-100 to-ivory px-4 py-3 text-sm text-brand-800 ring-1 ring-gold-300">
+      <Ico name="star" className="mt-0.5 h-4 w-4 shrink-0 text-gold-500" />
+      <span>
+        <b>{t("peakDates")}: {peaks.map((p) => b(p.name)).join(", ")}.</b>{" "}
+        {b({ en: `Nights in this period use ${rule(s, "peak_points_pct")}% of the usual points. Partner hotels keep rooms open for members on these dates.`, hi: `इस अवधि की रातों पर सामान्य के ${rule(s, "peak_points_pct")}% पॉइंट्स लगते हैं। इन तारीखों पर पार्टनर होटल सदस्यों के लिए कमरे खुले रखते हैं।` })}
+      </span>
+    </div>
+  );
+}
+
 export function Search({ route }: { route: Route }) {
   const { s, t, b } = useStore();
   const p = readSearch(s, route.q);
   const nights = diffDays(p.checkIn, p.checkOut);
-  const price = priceStay(s, nights, Math.min(p.guests, 2), 2);
+  const price = priceStay(s, nights, Math.min(p.guests, 2), 2, { cityId: p.city, checkIn: p.checkIn });
   const city = CITIES.find((c) => c.id === p.city)!;
   const [sort, setSort] = useState<"distance" | "category" | "name">("distance");
   const [cat, setCat] = useState<"all" | Hotel["category"]>("all");
@@ -104,6 +139,7 @@ export function Search({ route }: { route: Route }) {
           </select>
         </label>
       </div>
+      <div className="mb-4"><PeakNote cityId={p.city} checkIn={p.checkIn} checkOut={p.checkOut} /></div>
       <p className="mb-3 text-xs font-medium uppercase tracking-[0.14em] text-stone-500">
         {t("showing")} {list.length} {t("of")} {all.length} {t("partnerHotels")}
         {filtering && <button className="ml-3 normal-case tracking-normal text-brand-700 underline underline-offset-2" onClick={() => { setCat("all"); setMust([]); }}>{t("clearFilters")}</button>}
@@ -124,7 +160,10 @@ export function Search({ route }: { route: Route }) {
                 </button>
                 <div className="flex flex-1 flex-col gap-4 p-4 sm:flex-row sm:items-stretch sm:justify-between sm:p-5">
                   <div className="min-w-0">
-                    <h3 className="font-display text-2xl text-brand-800">{b(h.name)}</h3>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <h3 className="font-display text-2xl text-brand-800">{b(h.name)}</h3>
+                      <Rating h={h} />
+                    </div>
                     <p className="mt-0.5 flex items-center gap-1 text-sm text-stone-600">
                       <Ico name="pin" className="h-4 w-4 text-gold-500" /> {b(h.area)} · {h.distanceKm} {t("fromLandmark")} {b(h.landmark)}
                     </p>
@@ -135,7 +174,8 @@ export function Search({ route }: { route: Route }) {
                         </span>
                       ))}
                     </div>
-                    <div className="mt-3 text-sm">
+                    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+                      <ConfirmChip h={h} />
                       {ok ? (
                         <span className="inline-flex items-center gap-1 font-semibold text-emerald-700"><Ico name="check" className="h-4 w-4" /> {t("available")} · {left} {t(left === 1 ? "roomLeft" : "roomsLeft")}</span>
                       ) : (
@@ -238,7 +278,7 @@ export function HotelDetail({ route }: { route: Route }) {
   const rooms = h.rooms.map((r) => {
     const left = rangeLeft(s, h.id, r.id, p.checkIn, p.checkOut);
     const fits = r.maxGuests + (r.allowsExtraGuest ? 1 : 0) >= p.guests;
-    return { r, left, fits, ok: left > 0 && fits, price: priceStay(s, nights, p.guests, r.maxGuests) };
+    return { r, left, fits, ok: left > 0 && fits, price: priceStay(s, nights, p.guests, r.maxGuests, { cityId: h.cityId, checkIn: p.checkIn }) };
   });
   const open = rooms.filter((x) => x.ok);
   const fromPrice = (open.length ? open : rooms).reduce((m, x) => Math.min(m, x.price.points), Infinity);
@@ -267,6 +307,7 @@ export function HotelDetail({ route }: { route: Route }) {
           </div>
           <button onClick={backToSearch} className="link-draw mt-2 text-xs font-semibold text-brand-700">{t("changeDates")}</button>
         </div>
+        <ConfirmChip h={h} />
         {isMember ? (
           <Button className="w-full" onClick={toRooms} disabled={!open.length}>{open.length ? t("chooseRoom") : t("soldOut")}</Button>
         ) : (
@@ -324,6 +365,8 @@ export function HotelDetail({ route }: { route: Route }) {
             <h1 className="mt-3 text-5xl text-brand-800 sm:text-6xl">{b(h.name)}</h1>
             <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-stone-600">
               <Badge tone="brand">{t(h.category)}</Badge>
+              <Rating h={h} />
+              <ConfirmChip h={h} />
               <span className="flex items-center gap-1.5"><Ico name="pin" className="h-4 w-4 text-gold-500" />{h.distanceKm} {t("fromLandmark")} {b(h.landmark)}</span>
               <a className="link-draw font-semibold text-brand-700" href={`https://www.google.com/maps/search/${encodeURIComponent(h.area.en + ", " + city.name.en)}`} target="_blank" rel="noreferrer">Map ↗</a>
             </div>
@@ -331,6 +374,7 @@ export function HotelDetail({ route }: { route: Route }) {
             <p className="mt-6 max-w-2xl font-display text-[1.6rem] leading-snug text-brand-800">{b(h.description)}</p>
           </header>
 
+          <PeakNote cityId={h.cityId} checkIn={p.checkIn} checkOut={p.checkOut} />
           {!isMember && <Notice>{t("membersOnly")} <button className="font-bold underline" onClick={() => go("/plans")}>{t("joinNow")}</button></Notice>}
 
           {/* Rooms */}
@@ -424,7 +468,8 @@ export function HotelDetail({ route }: { route: Route }) {
               <div className="bg-white p-5"><dt className="text-[11px] uppercase tracking-[0.16em] text-stone-500">{t("checkInTime")}</dt><dd className="mt-1 font-display text-2xl text-brand-800">{h.checkIn}</dd></div>
               <div className="bg-white p-5"><dt className="text-[11px] uppercase tracking-[0.16em] text-stone-500">{t("checkOutTime")}</dt><dd className="mt-1 font-display text-2xl text-brand-800">{h.checkOut}</dd></div>
               <div className="bg-white p-5 text-sm text-stone-700">{t("idRequired")}</div>
-              <div className="bg-white p-5 text-sm text-stone-700">{t("cancelTerms")} <Badge tone="amber">{t("pendingPolicy")}</Badge></div>
+              <div className="bg-white p-5 text-sm text-stone-700">{b({ en: `Free cancellation up to ${rule(s, "free_cancel_days")} days before check-in. After that, ${rule(s, "late_cancel_forfeit_pct")}% of the points are kept.`, hi: `चेक-इन से ${rule(s, "free_cancel_days")} दिन पहले तक मुफ्त कैंसलेशन। उसके बाद ${rule(s, "late_cancel_forfeit_pct")}% पॉइंट्स कट जाते हैं।` })} <Badge tone="amber">{t("pendingPolicy")}</Badge></div>
+              <div className="bg-white p-5 text-sm text-stone-700 sm:col-span-2">{t("promise2")}</div>
             </dl>
           </section>
         </div>
@@ -460,7 +505,7 @@ export function Compare({ route }: { route: Route }) {
   const p = readSearch(s, route.q);
   const nights = diffDays(p.checkIn, p.checkOut);
   const list = s.compare.map((id) => s.hotels.find((h) => h.id === id)!).filter(Boolean);
-  const price = priceStay(s, nights, Math.min(p.guests, 2), 2);
+  const priceFor = (h: Hotel) => priceStay(s, nights, Math.min(p.guests, 2), 2, { cityId: h.cityId, checkIn: p.checkIn });
   if (!list.length)
     return (
       <div>
@@ -473,7 +518,9 @@ export function Compare({ route }: { route: Route }) {
     [t("area"), (h) => b(h.area)],
     [t("category"), (h) => t(h.category)],
     [t("distance"), (h) => `${h.distanceKm} km · ${b(h.landmark)}`],
-    [t("pointsPerNight"), (h) => `${pts(price.perNight)} (${pts(price.points)} ${t("forStay")})`],
+    [t("pointsPerNight"), (h) => `${pts(priceFor(h).perNight)} (${pts(priceFor(h).points)} ${t("forStay")})`],
+    ["★", (h) => `${h.rating.avg.toFixed(1)} (${h.rating.count})`],
+    [t("instantConfirm"), (h) => (instantFor(s, h) ? "✓" : "–")],
     [t("available"), (h) => (hotelAvailable(s, h, p.checkIn, p.checkOut, p.guests) ? `✓ ${t("available")}` : t("soldOut"))],
     [t("roomTypes"), (h) => h.rooms.map((r) => b(r.name)).join(", ")],
     [t("checkInTime"), (h) => h.checkIn],

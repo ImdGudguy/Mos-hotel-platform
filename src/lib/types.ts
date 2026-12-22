@@ -35,9 +35,24 @@ export interface Hotel {
   status: "active" | "under_review" | "suspended";
   distanceKm: number; // to the main landmark
   landmark: Bi;
+  // "instant": rooms in the committed allotment are guaranteed, so MOS confirms at once.
+  // "request": the hotel accepts or declines within the confirmation deadline.
+  confirmMode: "instant" | "request";
+  rating: { avg: number; count: number }; // sample guest ratings
+  failures?: number; // hotel failures on confirmed bookings (strikes)
 }
 
-export type LotSource = "membership" | "topup" | "renewal" | "adjustment";
+// A date range where demand is high (festivals, melas, holidays).
+export interface PeakPeriod {
+  id: string;
+  cityId: string; // "all" for every city
+  name: Bi;
+  from: string; // first night, inclusive
+  to: string; // last night, inclusive
+  confirmed: boolean; // false = approximate dates, to confirm with the panchang
+}
+
+export type LotSource = "membership" | "starter" | "topup" | "renewal" | "adjustment" | "carry" | "goodwill";
 
 export interface PointLot {
   id: string;
@@ -48,7 +63,7 @@ export interface PointLot {
   createdAt: string;
 }
 
-export type LedgerType = "credit" | "hold" | "release" | "debit" | "expire" | "adjust";
+export type LedgerType = "credit" | "hold" | "release" | "debit" | "expire" | "adjust" | "carry";
 
 export interface LedgerEntry {
   id: string;
@@ -99,9 +114,16 @@ export interface Booking {
   idConsent: boolean;
   history: BookingEvent[];
   ruleVersion: number;
+  peakNights?: number; // nights priced at the peak rate
+  forfeited?: number; // points kept by MOS on a late cancellation
+  hotelSharePct?: number; // % of payout the hotel earns on a late cancellation or no-show
+  penalty?: number; // ₹ deducted from the hotel's settlement for a hotel failure
+  fundedBy?: "mos"; // stay moved to another hotel at MOS's cost
+  rebookOf?: string; // original booking id when MOS rebooked after a hotel failure
+  rating?: { stars: number; text: string };
 }
 
-export type PaymentType = "membership" | "topup" | "renewal" | "booking_cash" | "refund";
+export type PaymentType = "membership" | "starter" | "topup" | "renewal" | "booking_cash" | "refund";
 
 export interface Payment {
   id: string;
@@ -121,7 +143,7 @@ export interface Member {
   name: string;
   phone: string;
   email: string;
-  membership: null | { start: string; end: string; status: "active" | "expired" };
+  membership: null | { start: string; end: string; status: "active" | "expired"; plan?: "annual" | "starter" };
   marketingConsent?: boolean;
   deletionRequested?: string; // date requested
 }
@@ -139,13 +161,18 @@ export interface Ticket {
 
 export type RuleStatus = "stated" | "pending" | "approved";
 
+export type RuleGroup = "membership" | "booking" | "peak" | "hotel" | "policy";
+
 export interface Rule {
   key: string;
   label: string;
   value: number;
-  unit: string;
+  unit: string; // "on/off" rules use 1 = on, 0 = off
   status: RuleStatus;
   note: string;
+  group: RuleGroup;
+  recommended?: number; // the value proposed in the gap review, for the owner to decide
+  why?: string; // one line on why the recommended value
 }
 
 export interface AuditEntry {
@@ -169,6 +196,7 @@ export interface State {
   blackouts: Record<string, boolean>; // `${hotelId}|${date}`
   rules: Rule[];
   ruleVersion: number;
+  peaks: PeakPeriod[];
   audit: AuditEntry[];
   compare: string[]; // hotel ids
   seq: number;

@@ -3,10 +3,11 @@ import type { ReactNode } from "react";
 import { useState } from "react";
 import { useRunAct, useStore } from "@/lib/store";
 import { CITIES } from "@/lib/data";
-import { adjustPoints, auditLog, available, escalate, fmtDate, heldPoints, inr, nowTs, payoutFor, priceStay, pts, purchase, setBookingStatus } from "@/lib/engine";
+import { adjustPoints, auditLog, available, escalate, fmtDate, heldPoints, inr, nowTs, payoutFor, priceStay, pts, purchase, rangeLeft, rebookAfterFailure, rule, setBookingStatus, settles } from "@/lib/engine";
+import { breakEvenUse, DEFAULT_ASSUMPTIONS, plans, run, worstCase, type Assumptions } from "@/lib/economics";
 import { go } from "@/lib/router";
 import { Badge, Button, Card, cx, Field, inputCls, Modal, Notice, PageTitle, Stat, StatusBadge, Table } from "@/components/ui";
-import type { Booking, BookingStatus, Rule, RuleStatus } from "@/lib/types";
+import type { Booking, BookingStatus, Rule, RuleGroup, RuleStatus } from "@/lib/types";
 import { addDays as addD, diffDays } from "@/lib/engine";
 
 const OPS = "MOS Ops (Ritu)";
@@ -27,7 +28,9 @@ export function Dashboard() {
   const othersSold = s.payments.filter((p) => p.memberName !== s.member.name).reduce((a, p) => a + (p.type === "topup" ? 5000 : p.type === "membership" || p.type === "renewal" ? 15000 : 0), 0);
   const othersUsed = s.bookings.filter((b) => b.memberId !== "me" && !["rejected", "auto_cancelled", "cancelled"].includes(b.status)).reduce((a, b) => a + b.points, 0);
   const liability = othersSold - othersUsed + available(s) + heldPoints(s);
-  const payoutDue = s.bookings.filter((b) => b.status === "completed").reduce((a, b) => a + payoutFor(s, b).total, 0);
+  const payoutDue = s.bookings.filter(settles).reduce((a, b) => a + payoutFor(s, b).total, 0);
+  const econ = run(plans(s)[0], DEFAULT_ASSUMPTIONS);
+  const worst = worstCase(plans(s)[0], DEFAULT_ASSUMPTIONS);
   const byCity = CITIES.map((c) => ({ c, n: s.bookings.filter((b) => s.hotels.find((h) => h.id === b.hotelId)?.cityId === c.id).length }));
   const max = Math.max(1, ...byCity.map((x) => x.n));
   const weeks = Array.from({ length: 6 }, (_, i) => {
@@ -63,6 +66,18 @@ export function Dashboard() {
           <b>{overdue.length} booking{overdue.length > 1 ? "s" : ""}</b> past the hotel confirmation deadline. <button className="font-bold underline" onClick={() => go("/admin/ops")}>Open operations queue</button>
         </Notice>
       )}
+      <button onClick={() => go("/admin/economics")} className="block w-full text-left">
+        <div className={cx("grain relative overflow-hidden rounded-2xl p-5 text-white shadow-[var(--shadow-lift)] sm:p-6", worst.contribution < 0 ? "bg-[radial-gradient(120%_140%_at_100%_0%,#5b1d1d_0%,#2a0f0f_80%)]" : "bg-[radial-gradient(120%_140%_at_100%_0%,#1a4529_0%,#0f2c19_70%)]")}>
+          <div className="relative z-[2] flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <div className="text-[11px] font-semibold uppercase tracking-[0.18em] text-gold-300">Membership economics · rules as set now</div>
+              <div className="mt-1 font-display text-4xl text-ivory sm:text-5xl">{inr(Math.round(econ.contribution))} <span className="font-sans text-base text-white/70">per member, typical</span></div>
+              <div className="mt-1 text-sm text-white/75">{worst.contribution < 0 ? `A member who uses every point on single nights costs MOS ${inr(Math.round(-worst.contribution))}.` : `Still ${inr(Math.round(worst.contribution))} in the worst case, when every point is used.`}</div>
+            </div>
+            <span className="rounded-full bg-white/10 px-4 py-2 text-sm font-semibold ring-1 ring-white/25">Open economics →</span>
+          </div>
+        </div>
+      </button>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Memberships sold" value={memberships} sub={`Collections ${inr(sum("membership") + sum("renewal"))} excl. GST`} />
         <Stat label="Top-ups" value={inr(sum("topup"))} sub="excl. GST" />
@@ -147,6 +162,14 @@ export function Operations() {
   const [failId, setFailId] = useState<string | null>(null);
   const pending = s.bookings.filter((b) => b.status === "pending").sort((a, b) => Number(b.escalated) - Number(a.escalated));
   const active = s.bookings.filter((b) => ["confirmed", "checked_in"].includes(b.status)).sort((a, b) => a.checkIn.localeCompare(b.checkIn));
+  const failing = s.bookings.find((b) => b.id === failId);
+  const failCity = failing && s.hotels.find((h) => h.id === failing.hotelId)?.cityId;
+  const alternatives = failing
+    ? s.hotels
+        .filter((h) => h.cityId === failCity && h.status === "active" && h.id !== failing.hotelId)
+        .flatMap((h) => h.rooms.filter((r) => r.maxGuests + (r.allowsExtraGuest ? 1 : 0) >= failing.guests && rangeLeft(s, h.id, r.id, failing.checkIn, failing.checkOut) > 0).map((r) => ({ h, r })))
+        .sort((a, b) => b.h.rating.avg - a.h.rating.avg)
+    : [];
   return (
     <div className="space-y-8">
       <PageTitle title="Operations" sub="Bookings waiting for hotels, escalations and hotel failures" />
@@ -168,17 +191,34 @@ export function Operations() {
         <div className="grid gap-3">
           {active.map((b) => (
             <BookingRow key={b.id} b={b}>
-              <Button size="sm" variant="danger" onClick={() => setFailId(b.id)}>Report hotel failure</Button>
+              {b.fundedBy === "mos" && <Badge tone="sky">Moved by MOS</Badge>}
+              <Button size="sm" variant="danger" onClick={() => setFailId(b.id)}>Hotel cannot host</Button>
             </BookingRow>
           ))}
         </div>
       </section>
-      <Modal open={!!failId} onClose={() => setFailId(null)} title="Report hotel failure">
-        <p className="text-sm text-stone-700">The hotel could not host a confirmed guest. The prototype restores the member's points and refunds any cash charge. Rebooking and compensation follow the hotel-failure policy (Decision 17, pending).</p>
-        <div className="mt-4 flex justify-end gap-2">
-          <Button variant="secondary" onClick={() => setFailId(null)}>Back</Button>
-          <Button variant="danger" onClick={() => { act((d) => setBookingStatus(d, failId!, "hotel_failure", OPS, "Hotel could not host guest")); setFailId(null); }}>Confirm hotel failure</Button>
-        </div>
+      <Modal open={!!failId} onClose={() => setFailId(null)} title="Hotel cannot host the guest">
+        {failing && (
+          <div className="space-y-4">
+            <p className="text-sm text-stone-700">Move the guest to another partner hotel at MOS&apos;s cost (their points move with them), or, if nothing is free, restore their points and add {pts(rule(s, "hotel_failure_bonus"))} apology points. Either way {hotelName(s, failing.hotelId)} has {inr(rule(s, "hotel_failure_penalty"))} deducted from its next settlement. <Badge tone="amber">Decision 17, pending</Badge></p>
+            <div>
+              <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-stone-500">Rooms free for {fmtDate(failing.checkIn)} → {fmtDate(failing.checkOut)}</div>
+              <div className="grid gap-2">
+                {alternatives.map(({ h, r }) => (
+                  <div key={h.id + r.id} className="flex items-center justify-between gap-3 rounded-xl bg-ivory p-3 ring-1 ring-stone-200">
+                    <div className="text-sm"><b>{h.name.en}</b> · {r.name.en}<div className="text-xs text-stone-500">{h.area.en} · ★ {h.rating.avg.toFixed(1)} · {h.category}</div></div>
+                    <Button size="sm" onClick={() => { act((d) => void rebookAfterFailure(d, failing.id, h.id, r.id, OPS)); setFailId(null); }}>Move guest here</Button>
+                  </div>
+                ))}
+                {!alternatives.length && <Notice tone="rose">No partner rooms free in this city for these dates.</Notice>}
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 border-t border-stone-100 pt-4">
+              <Button variant="secondary" onClick={() => setFailId(null)}>Back</Button>
+              <Button variant="danger" onClick={() => { act((d) => setBookingStatus(d, failId!, "hotel_failure", OPS, "Hotel could not host guest; points restored with apology points")); setFailId(null); }}>Restore points instead</Button>
+            </div>
+          </div>
+        )}
       </Modal>
     </div>
   );
@@ -186,44 +226,113 @@ export function Operations() {
 
 const STATUS_TONE: Record<RuleStatus, "emerald" | "amber" | "sky"> = { stated: "sky", pending: "amber", approved: "emerald" };
 
+const GROUPS: { g: RuleGroup; title: string; sub: string }[] = [
+  { g: "membership", title: "Membership and points", sub: "Plans, validity, renewal and refunds" },
+  { g: "booking", title: "Booking", sub: "Points per night, guests and cancellation" },
+  { g: "peak", title: "Peak dates", sub: "Melas, festivals and holidays" },
+  { g: "hotel", title: "Hotel partners", sub: "Payouts, confirmation, failures and settlement" },
+];
+
+const fmtVal = (r: Rule) => (r.unit === "on/off" ? (r.value ? "On" : "Off") : r.value.toLocaleString("en-IN"));
+const fmtRec = (r: Rule) => (r.recommended === undefined ? "—" : r.unit === "on/off" ? (r.recommended ? "On" : "Off") : r.recommended.toLocaleString("en-IN"));
+
 export function Rules() {
   const { s, act } = useStore();
   const [edit, setEdit] = useState<Rule | null>(null);
   const [val, setVal] = useState(0);
   const [approved, setApproved] = useState(false);
-  const preview = [1, 2, 3].map((n) => ({ n, ...priceStay(s, n, 3, 2) }));
+  const differs = s.rules.filter((r) => r.recommended !== undefined && r.recommended !== r.value);
+  const ppv = rule(s, "membership_price") / Math.max(1, rule(s, "membership_points")); // ₹ of membership fee behind each point
+  const payout = rule(s, "hotel_payout");
+  const lines = [
+    { label: "1 night", nights: 1, guests: 2, peak: false },
+    { label: "2 nights", nights: 2, guests: 2, peak: false },
+    { label: "1 night, 3 guests", nights: 1, guests: 3, peak: false },
+    { label: "1 peak night", nights: 1, guests: 2, peak: true },
+  ].map((x) => {
+    const p = priceStay(s, x.nights, x.guests, 2);
+    const points = x.peak && rule(s, "peak_enabled") ? p.peakPerNight * x.nights : p.points;
+    const value = Math.round(points * ppv) + p.cash;
+    const cost = x.nights * ((x.peak && rule(s, "peak_enabled") ? rule(s, "peak_payout") : payout) + (x.guests > 2 ? rule(s, "third_guest_payout") : 0));
+    return { ...x, points, cash: p.cash, value, cost, margin: value - cost };
+  });
+  const losing = lines.filter((l) => l.margin < 0);
   return (
     <div className="space-y-6">
-      <PageTitle title="Rules" sub={`Every price, points value and deadline in one place. Rule version ${s.ruleVersion}. Bookings keep the version they were made under.`} />
-      <Notice>
-        <b>Pending</b> rules are drafts from requirement v1.3. They need written approval from MOS before going live in production (Section 18).
-      </Notice>
-      <Card>
+      <PageTitle title="Rules" sub={`Every price, points value and deadline in one place. Rule version ${s.ruleVersion}. Bookings keep the version they were made under.`} right={<Button variant="secondary" onClick={() => go("/admin/economics")}>Test in Economics</Button>} />
+      <div className="grid gap-3 sm:grid-cols-3">
+        <Stat label="Pending MOS approval" value={s.rules.filter((r) => r.status === "pending").length} tone="amber" sub="Draft values, off in production" />
+        <Stat label="Differ from recommendation" value={differs.length} tone={differs.length ? "rose" : undefined} sub="Gap review, Dec 2026" />
+        <Stat label="Membership value per point" value={`₹${ppv.toFixed(2)}`} tone="brand" sub="Fee ÷ points, excl. GST" />
+      </div>
+      {losing.length > 0 && (
+        <Notice tone="rose">
+          <b>Margin check:</b> {losing.map((l) => `${l.label} brings in ${inr(l.value)} of membership value but pays the hotel ${inr(l.cost)}`).join("; ")}. A member who books only these loses MOS money.
+        </Notice>
+      )}
+      {GROUPS.map((grp) => (
+        <section key={grp.g}>
+          <div className="mb-2 flex items-baseline justify-between gap-3">
+            <h2 className="font-display text-2xl text-brand-800">{grp.title}</h2>
+            <span className="text-xs text-stone-500">{grp.sub}</span>
+          </div>
+          <Card>
+            <Table
+              head={["Rule", "Value", "Recommended", "Status", ""]}
+              rows={s.rules.filter((r) => r.group === grp.g).map((r) => {
+                const diff = r.recommended !== undefined && r.recommended !== r.value;
+                return [
+                  <div key="l" className="max-w-md"><div className="font-semibold">{r.label}</div>{r.why && <div className="mt-0.5 text-xs leading-snug text-stone-500">{r.why}</div>}<div className="mt-0.5 text-[11px] text-stone-400">{r.note}</div></div>,
+                  <span key="v" className="whitespace-nowrap tabular-nums">{fmtVal(r)} <span className="text-xs text-stone-500">{r.unit === "on/off" ? "" : r.unit}</span></span>,
+                  <span key="r" className={cx("whitespace-nowrap tabular-nums", diff ? "rounded-full bg-gold-100 px-2 py-0.5 font-semibold text-brand-800 ring-1 ring-gold-300" : "text-stone-500")}>{fmtRec(r)}</span>,
+                  <Badge key="s" tone={STATUS_TONE[r.status]}>{r.status === "stated" ? "Stated by MOS" : r.status === "pending" ? "Pending approval" : "Approved"}</Badge>,
+                  <Button key="e" size="sm" variant="ghost" onClick={() => { setEdit(r); setVal(r.value); setApproved(false); }}>Edit</Button>,
+                ];
+              })}
+            />
+          </Card>
+        </section>
+      ))}
+      <Card className="p-5">
+        <h2 className="mb-1 font-bold">Rule preview</h2>
+        <p className="mb-3 text-sm text-stone-600">What sample bookings cost the member and pay the hotel under the current rules. Membership value is the share of the fee behind the points used.</p>
         <Table
-          head={["Rule", "Value", "Status", "Reference", ""]}
-          rows={s.rules.map((r) => [
-            <span key="l" className="font-semibold">{r.label}</span>,
-            <span key="v" className="tabular-nums">{r.value.toLocaleString("en-IN")} <span className="text-xs text-stone-500">{r.unit}</span></span>,
-            <Badge key="s" tone={STATUS_TONE[r.status]}>{r.status === "stated" ? "Stated by MOS" : r.status === "pending" ? "Pending approval" : "Approved"}</Badge>,
-            <span key="n" className="text-xs text-stone-500">{r.note}</span>,
-            <Button key="e" size="sm" variant="ghost" onClick={() => { setEdit(r); setVal(r.value); setApproved(false); }}>Edit</Button>,
-          ])}
+          head={["Booking", "Points", "Cash", "Membership value", "Hotel payout", "Margin"]}
+          rows={lines.map((l) => [l.label, pts(l.points), l.cash ? inr(l.cash) : "—", inr(l.value), inr(l.cost), <b key="m" className={l.margin < 0 ? "text-rose-700" : "text-emerald-700"}>{inr(l.margin)}</b>])}
         />
       </Card>
       <Card className="p-5">
-        <h2 className="mb-1 font-bold">Rule preview</h2>
-        <p className="mb-3 text-sm text-stone-600">What a 3-guest booking costs under the current rules.</p>
+        <h2 className="mb-1 font-bold">Peak calendar</h2>
+        <p className="mb-3 text-sm text-stone-600">Nights in these ranges use {rule(s, "peak_points_pct")}% of normal points and pay hotels {inr(rule(s, "peak_payout"))}. {rule(s, "peak_enabled") ? "" : "Peak pricing is switched off."}</p>
         <Table
-          head={["Nights", "Points", "3rd guest charge", "Hotel payout"]}
-          rows={preview.map((p) => [p.n, pts(p.points), inr(p.cash), inr(p.n * (s.rules.find((r) => r.key === "hotel_payout")!.value + s.rules.find((r) => r.key === "third_guest_payout")!.value))])}
+          head={["Period", "City", "Nights", ""]}
+          rows={s.peaks.map((p) => [
+            <b key="n">{p.name.en}</b>,
+            p.cityId === "all" ? "All cities" : CITIES.find((c) => c.id === p.cityId)?.name.en,
+            `${fmtDate(p.from)} → ${fmtDate(p.to)}`,
+            p.confirmed ? <Badge key="c" tone="emerald">Dates confirmed</Badge> : <Badge key="c" tone="amber">Approximate, check panchang</Badge>,
+          ])}
         />
       </Card>
       <Modal open={!!edit} onClose={() => setEdit(null)} title={edit?.label ?? ""}>
         {edit && (
           <div className="space-y-4">
-            <Field label={`Value (${edit.unit})`}>
-              <input type="number" className={inputCls} value={val} onChange={(e) => setVal(Number(e.target.value))} />
-            </Field>
+            {edit.unit === "on/off" ? (
+              <Field label="Setting">
+                <select className={inputCls} value={val} onChange={(e) => setVal(Number(e.target.value))}>
+                  <option value={1}>On</option>
+                  <option value={0}>Off</option>
+                </select>
+              </Field>
+            ) : (
+              <Field label={`Value (${edit.unit})`}>
+                <input type="number" className={inputCls} value={val} onChange={(e) => setVal(Number(e.target.value))} />
+              </Field>
+            )}
+            {edit.recommended !== undefined && edit.recommended !== val && (
+              <button className="text-sm font-semibold text-brand-700 underline underline-offset-2" onClick={() => setVal(edit.recommended!)}>Use recommended: {fmtRec(edit)}</button>
+            )}
+            {edit.why && <p className="text-sm text-stone-600">{edit.why}</p>}
             {edit.status === "pending" && (
               <label className="flex items-start gap-2 text-sm">
                 <input type="checkbox" className="mt-1" checked={approved} onChange={(e) => setApproved(e.target.checked)} />
@@ -252,6 +361,128 @@ export function Rules() {
           </div>
         )}
       </Modal>
+    </div>
+  );
+}
+
+const SLIDERS: { k: keyof Assumptions; label: string; min: number; max: number; step: number; fmt: (n: number) => string; hint: string }[] = [
+  { k: "usedPct", label: "Points used before expiry", min: 30, max: 100, step: 5, fmt: (n) => `${n}%`, hint: "The rest expire unused" },
+  { k: "singleShare", label: "Nights booked as single-night stays", min: 0, max: 100, step: 5, fmt: (n) => `${n}%`, hint: "Darshan-and-go trips" },
+  { k: "peakShare", label: "Nights on peak dates", min: 0, max: 50, step: 5, fmt: (n) => `${n}%`, hint: "Melas, festivals, holidays" },
+  { k: "thirdShare", label: "Nights with a third guest", min: 0, max: 50, step: 5, fmt: (n) => `${n}%`, hint: "Adds cash margin" },
+  { k: "gatewayPct", label: "Payment gateway fee", min: 0, max: 3, step: 0.25, fmt: (n) => `${n}%`, hint: "On the amount charged, incl. GST" },
+  { k: "servicePerMember", label: "SMS, WhatsApp, support, hosting", min: 0, max: 1500, step: 50, fmt: (n) => inr(n), hint: "Per member per year" },
+];
+
+export function Economics() {
+  const { s, act } = useStore();
+  const [a, setA] = useState<Assumptions>(DEFAULT_ASSUMPTIONS);
+  const all = plans(s);
+  const [pick, setPick] = useState("live");
+  const p = all.find((x) => x.key === pick) ?? all[0];
+  const r = run(p, a);
+  const w = worstCase(p, a);
+  const be = breakEvenUse(p, a);
+  const parts = [
+    { label: "Hotel payouts", v: r.hotel, c: "bg-stone-400" },
+    { label: "Gateway and service", v: r.costs, c: "bg-gold-400" },
+    { label: r.contribution >= 0 ? "Contribution" : "Loss", v: Math.abs(r.contribution), c: r.contribution >= 0 ? "bg-brand-700" : "bg-rose-600" },
+  ];
+  const scale = Math.max(p.price + Math.max(0, r.thirdNet), r.hotel + r.costs);
+  const applyRecommended = () =>
+    act((d) => {
+      for (const [k, v] of [["single_night_points", 1500], ["consecutive_points", 1500], ["gap_nights", 0]] as const) {
+        const x = d.rules.find((y) => y.key === k)!;
+        x.value = v;
+        x.status = "pending";
+      }
+      d.ruleVersion += 1;
+      auditLog(d, ADMIN, `Loaded recommended booking rates (flat 1,500 points, gap rule off) as pending, v${d.ruleVersion}`);
+    });
+  const restoreStated = () =>
+    act((d) => {
+      for (const [k, v, st] of [["single_night_points", 1000, "stated"], ["consecutive_points", 2000, "stated"], ["gap_nights", 1, "pending"]] as const) {
+        const x = d.rules.find((y) => y.key === k)!;
+        x.value = v;
+        x.status = st;
+      }
+      d.ruleVersion += 1;
+      auditLog(d, ADMIN, `Restored MOS stated booking rates, v${d.ruleVersion}`);
+    });
+  return (
+    <div className="space-y-6">
+      <PageTitle title="Membership economics" sub="What one membership earns after hotel payouts and running costs. Change the assumptions to test a plan before changing any rule. Figures exclude GST." />
+      <div className="flex flex-wrap gap-2">
+        {all.map((x) => (
+          <button key={x.key} onClick={() => setPick(x.key)} className={cx("rounded-full px-4 py-2 text-sm font-medium transition", pick === x.key ? "bg-brand-800 text-gold-100" : "bg-white text-stone-700 ring-1 ring-stone-200 hover:ring-gold-300")}>
+            {x.label}
+          </button>
+        ))}
+      </div>
+      <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
+        <div className="space-y-5">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <Stat label="Membership fee" value={inr(p.price)} sub={`${pts(p.points)} points`} />
+            <Stat label="Nights delivered" value={r.nights.toFixed(1)} sub={`At ${a.usedPct}% of points used`} />
+            <Stat label="Contribution" value={inr(Math.round(r.contribution))} tone={r.contribution < 0 ? "rose" : "brand"} sub={`${r.marginPct.toFixed(0)}% of the fee`} />
+            <Stat label="Worst case" value={inr(Math.round(w.contribution))} tone={w.contribution < 0 ? "rose" : "brand"} sub={`Every point used, ${w.nights.toFixed(1)} nights`} />
+          </div>
+          <Card className="p-5">
+            <h2 className="font-bold">Where the fee goes</h2>
+            <p className="text-xs text-stone-500">Per membership, typical member{r.thirdNet > 0 ? `, plus ${inr(Math.round(r.thirdNet))} margin on third-guest charges` : ""}</p>
+            <div className="mt-4 flex h-10 overflow-hidden rounded-xl bg-stone-100">
+              {parts.map((x) => (
+                <div key={x.label} className={cx("h-full transition-all duration-500", x.c)} style={{ width: `${(x.v / scale) * 100}%` }} title={`${x.label}: ${inr(Math.round(x.v))}`} />
+              ))}
+            </div>
+            <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+              {parts.map((x) => <li key={x.label} className="flex items-center gap-2"><span className={cx("h-2.5 w-2.5 rounded-full", x.c)} />{x.label} <b className="tabular-nums">{inr(Math.round(x.v))}</b></li>)}
+            </ul>
+            <p className="mt-4 text-sm text-stone-600">
+              {be === null
+                ? "On this night mix the plan makes money even if members use every point. Check the worst case above for members who book only the cheapest nights."
+                : `This plan stops making money once members use more than ${be.toFixed(0)}% of their points on the night mix above.`}
+            </p>
+          </Card>
+          <Card className="p-5">
+            <h2 className="mb-1 font-bold">Plans side by side</h2>
+            <p className="mb-3 text-xs text-stone-500">Same assumptions for every plan.</p>
+            <Table
+              head={["Plan", "Most nights", "Typical", "Worst case"]}
+              rows={all.map((x) => {
+                const rr = run(x, a);
+                const ww = worstCase(x, a);
+                return [
+                  <button key="n" className={cx("text-left font-semibold", x.key === pick && "text-brand-700")} onClick={() => setPick(x.key)}>{x.label}</button>,
+                  Math.floor(x.points / Math.min(x.single, x.consecutive)),
+                  <span key="t" className={rr.contribution < 0 ? "text-rose-700" : ""}>{inr(Math.round(rr.contribution))} · {rr.marginPct.toFixed(0)}%</span>,
+                  <b key="w" className={ww.contribution < 0 ? "text-rose-700" : "text-emerald-700"}>{inr(Math.round(ww.contribution))}</b>,
+                ];
+              })}
+            />
+            <p className="mt-3 text-xs text-stone-500">Unused points that expire stay with MOS. How that revenue is recognised, and how membership and stays are taxed, is for the CA to confirm (Decision 15).</p>
+          </Card>
+        </div>
+        <Card className="h-fit p-5">
+          <h2 className="font-bold">Assumptions</h2>
+          <p className="mb-4 text-xs text-stone-500">Sample values. Replace them with real data after launch.</p>
+          <div className="space-y-5">
+            {SLIDERS.map((x) => (
+              <label key={x.k} className="block">
+                <div className="flex items-baseline justify-between gap-2 text-sm"><span className="font-medium text-stone-700">{x.label}</span><b className="tabular-nums text-brand-800">{x.fmt(a[x.k])}</b></div>
+                <input type="range" className="mt-1.5 w-full accent-[#143b21]" min={x.min} max={x.max} step={x.step} value={a[x.k]} onChange={(e) => setA((v) => ({ ...v, [x.k]: Number(e.target.value) }))} />
+                <div className="text-[11px] text-stone-500">{x.hint}</div>
+              </label>
+            ))}
+            <Button variant="ghost" size="sm" onClick={() => setA(DEFAULT_ASSUMPTIONS)}>Reset assumptions</Button>
+          </div>
+          <div className="mt-6 space-y-2 border-t border-stone-100 pt-5">
+            <p className="text-xs text-stone-600">Try the recommended rates across the demo. They load as Pending, because points per night are MOS&apos;s decision.</p>
+            <Button className="w-full" onClick={applyRecommended}>Load recommended rates</Button>
+            <Button className="w-full" variant="secondary" onClick={restoreStated}>Restore MOS stated rates</Button>
+          </div>
+        </Card>
+      </div>
     </div>
   );
 }
@@ -359,14 +590,24 @@ export function Hotels() {
   const { s, act } = useStore();
   return (
     <div>
-      <PageTitle title="Hotels" sub="Approve, suspend and review partner properties" />
+      <PageTitle title="Hotels" sub="Approve, suspend and review partner properties. Instant confirmation is for hotels that guarantee their committed rooms in the agreement." />
       <Card>
         <Table
-          head={["Hotel", "City", "Rooms / night", "Status", ""]}
+          head={["Hotel", "City", "Rooms / night", "Confirmation", "Rating", "Failures", "Status", ""]}
           rows={s.hotels.map((h) => [
             <div key="n"><div className="font-semibold">{h.name.en}</div><div className="text-xs text-stone-500">{h.area.en} · {h.phone}</div></div>,
             CITIES.find((c) => c.id === h.cityId)!.name.en,
             h.rooms.map((r) => `${r.name.en}: ${r.allotment}`).join(", "),
+            <button
+              key="c"
+              className={cx("rounded-full px-2.5 py-1 text-xs font-semibold ring-1", h.confirmMode === "instant" ? "bg-emerald-50 text-emerald-800 ring-emerald-200" : "bg-white text-stone-700 ring-stone-200")}
+              onClick={() => act((d) => { const x = d.hotels.find((y) => y.id === h.id)!; x.confirmMode = x.confirmMode === "instant" ? "request" : "instant"; auditLog(d, ADMIN, `${h.name.en}: confirmation set to ${x.confirmMode}`); })}
+              title="Click to switch"
+            >
+              {h.confirmMode === "instant" ? "Instant (guaranteed)" : "On request"}
+            </button>,
+            <span key="r" className="whitespace-nowrap">★ {h.rating.avg.toFixed(1)} <span className="text-xs text-stone-500">({h.rating.count})</span></span>,
+            <span key="f" className={cx("tabular-nums", (h.failures ?? 0) >= 3 ? "font-bold text-rose-700" : "")}>{h.failures ?? 0}{(h.failures ?? 0) >= 3 ? " · review" : ""}</span>,
             <Badge key="s" tone={h.status === "active" ? "emerald" : h.status === "under_review" ? "amber" : "rose"}>{h.status.replace("_", " ")}</Badge>,
             <div key="a" className="flex gap-2">
               {h.status !== "active" && <Button size="sm" onClick={() => act((d) => { d.hotels.find((x) => x.id === h.id)!.status = "active"; auditLog(d, ADMIN, `Approved hotel ${h.name.en}`); })}>Approve</Button>}
@@ -415,19 +656,22 @@ export function Settlement() {
   const [paid, setPaid] = useState<Record<string, string>>({});
   const rows = s.hotels
     .map((h) => {
-      const done = s.bookings.filter((b) => b.hotelId === h.id && b.status === "completed");
-      return { h, n: done.length, total: done.reduce((a, b) => a + payoutFor(s, b).total, 0) };
+      const done = s.bookings.filter((b) => b.hotelId === h.id && settles(b));
+      const stays = done.filter((b) => b.status === "completed").length;
+      const deductions = done.reduce((a, b) => a + payoutFor(s, b).deduction, 0);
+      return { h, n: done.length, stays, deductions, total: done.reduce((a, b) => a + payoutFor(s, b).total, 0) };
     })
     .filter((r) => r.n > 0);
   return (
     <div>
-      <PageTitle title="Hotel settlement" sub="Payout for completed stays this cycle. MOS pays by bank transfer and records the reference." />
+      <PageTitle title="Hotel settlement" sub={`Payout for this ${rule(s, "settlement_cycle_days")}-day cycle: completed stays, the hotel's share of late cancellations and no-shows, less any hotel-failure deductions. MOS pays by bank transfer and records the reference.`} />
       <Card>
         <Table
-          head={["Hotel", "Completed stays", "Payout", "Status"]}
+          head={["Hotel", "Lines", "Deductions", "Payout", "Status"]}
           rows={rows.map((r) => [
             r.h.name.en,
-            r.n,
+            `${r.n} (${r.stays} stays)`,
+            r.deductions ? <span key="d" className="text-rose-700">−{inr(r.deductions)}</span> : "—",
             <b key="t">{inr(r.total)}</b>,
             paid[r.h.id] ? (
               <Badge key="p" tone="emerald">Paid · {paid[r.h.id]}</Badge>

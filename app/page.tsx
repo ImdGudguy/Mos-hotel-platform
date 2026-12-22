@@ -9,7 +9,7 @@ import { Compare, HotelDetail, Search } from "@/views/member/Hotels";
 import { Checkout, Plans, Wallet } from "@/views/member/Membership";
 import { Book, BookingDetail, MyBookings } from "@/views/member/Bookings";
 import { PartnerAvailability, PartnerHome, PartnerSettlement } from "@/views/hotel/Partner";
-import { Audit, Dashboard, Hotels, Members, Operations, Payments, Rules, Settlement, Support } from "@/views/admin/Admin";
+import { Audit, Dashboard, Economics, Hotels, Members, Operations, Payments, Rules, Settlement, Support } from "@/views/admin/Admin";
 import { Account, SignIn, SignInGate } from "@/views/member/Account";
 import { Help } from "@/views/member/Help";
 
@@ -50,6 +50,7 @@ function App() {
   } else if (p0 === "admin") {
     const m: Record<string, [import("react").ReactNode, string]> = {
       ops: [<Operations key="o" />, "ops"],
+      economics: [<Economics key="ec" />, "economics"],
       rules: [<Rules key="r" />, "rules"],
       members: [<Members key="m" />, "members"],
       hotels: [<Hotels key="h" />, "hotels"],

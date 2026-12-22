@@ -22,28 +22,38 @@ and booking dates. **Reset all demo data** is in the same dialog.
 
 ### Suggested walk-through
 
-1. Member site → Membership → buy the annual membership. Wallet shows 15,000 points.
-2. Hotels → Varanasi, 3 guests, 1 night → book Ganga Darshan Residency. Points are **held**, not deducted, and the booking shows "Waiting for hotel".
-3. Hotel portal → accept the request. Back on the member site the booking is Confirmed and the wallet shows the deduction.
-4. Try booking the very next night: the alternate-day rule warns (it is still a Pending rule, so it warns instead of blocking).
-5. MOS Admin → Operations → "Simulate deadline passed" and "Auto-cancel" on another request to see points released.
-6. Demo date → +365 days → Wallet shows the points expired.
+1. Member site → Membership. Three things to show: the proposed **Yatra plan** next to the annual plan, the "about N nights" line under each, and the 7-day refund promise.
+2. Buy the annual membership. Wallet shows 15,000 points and the nights they buy.
+3. Hotels → Varanasi, 1 night → book **Ganga Darshan Residency**. It is an "on request" hotel, so points are **held** and the booking waits for the hotel.
+4. Book **Kashi Vishram Inn** for another date. It guarantees its rooms, so the booking is **confirmed instantly**.
+5. Search Varanasi for 29 Dec to 31 Dec: the New Year **peak dates** note appears and the peak night costs 150% of the points.
+6. Hotel portal → accept the Ganga Darshan request. Its settlement shows stays, no-show shares and peak nights.
+7. MOS Admin → **Economics**: the stated rates lose money on a member who books only single nights. "Load recommended rates" switches the whole demo to the flat 1,500 points a night, as Pending.
+8. MOS Admin → Operations → "Hotel cannot host" on a confirmed stay: move the guest to another hotel at MOS's cost, or restore points with apology points.
+9. Member site → Account within 7 days of joining: cancel the membership for a full refund.
+10. Demo date → +365 days: unused points expire. Renew early before that, and up to 5,000 unused points carry forward for 90 days.
 
-## Rules implemented
+## Gap review (December 2026)
 
-From requirement v1.3, all editable in Admin → Rules:
+The review of the business model and the prototype added, as configurable rules
+(Pending where MOS must decide) with a recommended value shown beside each in
+Admin → Rules:
 
-- Membership ₹10,000 + GST → 15,000 points, 365 days from payment.
-- Top-up ₹5,000 + GST → 5,000 points, expiring at the end of the current membership year.
-- Renewal ₹10,000 + GST → 15,000 points, fresh 365 days from payment.
-- Every credit is a separate **lot** with its own expiry; points are spent earliest-expiry-first.
-- Ledger entries are append-only: credit, hold, release, debit, expire, adjust.
-- 1,000 points for a single night; 2,000 points per night for 2+ nights.
-- Third guest: ₹1,000 per night cash to member, ₹500 per night to the hotel (Pending).
-- Hotel payout ₹700 per room per night.
-- Points held while Pending, deducted on hotel confirmation, released on rejection or auto-cancel.
-
-Rules marked **Pending** are open decisions in Section 18 of the requirement.
+- **Unit economics:** Admin → Economics compares the stated rates, the
+  recommended flat 1,500 points a night, and other options per membership, with
+  a worst case and adjustable assumptions. Rules shows a margin check.
+- **Peak dates:** a peak calendar (melas, festivals, New Year) with more points
+  for members and a higher payout for hotels, plus a cap on hotel blackout days.
+- **Instant confirmation** for hotels that guarantee their allotment; "on request"
+  hotels keep the accept/decline flow.
+- **Policies with numbers:** late cancellation (50% of points kept, hotel gets
+  its share), no-show share, hotel-failure remedy (rebook at MOS cost or points
+  back plus apology points, with a deduction from the hotel's settlement).
+- **Membership:** Yatra entry plan (proposed), 7-day refund window, early renewal
+  that keeps the current year, carry-forward of unused points on renewal, top-up
+  closed in the last 30 days.
+- **Trust:** guest ratings after each stay, hotel failure strikes, the MOS promise
+  on the home page, upcoming-booking limit to stop resale.
 
 ## Run it
 
@@ -60,7 +70,8 @@ npm run build      # static site in out/
 
 ```
 app/page.tsx              route table (hash routing, in-memory when embedded)
-src/lib/engine.ts         business rules: lots, holds, bookings, availability, settlement
+src/lib/engine.ts         business rules: lots, holds, bookings, availability, peak pricing, settlement
+src/lib/economics.ts      unit economics per membership (Admin → Economics)
 src/lib/data.ts           sample cities, hotels and initial rule values
 src/lib/seed.ts           sample members, bookings and payments
 src/lib/store.tsx         state, persistence (localStorage) and translation hook

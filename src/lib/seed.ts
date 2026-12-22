@@ -1,4 +1,4 @@
-import { DEFAULT_RULES, HOTELS, SEED_TODAY } from "./data";
+import { DEFAULT_RULES, HOTELS, PEAKS, SEED_TODAY } from "./data";
 import { addDays, diffDays } from "./engine";
 import type { Booking, BookingStatus, Payment, State } from "./types";
 
@@ -53,6 +53,8 @@ export function seedState(): State {
       b.history.push({ ts: `${today}T08:00:00`, status: "escalated", actor: "System", note: "Hotel did not respond by the deadline" });
     }
     if (["checked_in", "completed", "no_show"].includes(status)) b.history.push({ ts: `${checkIn}T12:30:00`, status, actor: "Hotel" });
+    if (status === "no_show") b.hotelSharePct = 50;
+    if (status === "completed") b.rating = { stars: 4 + (name.length % 2), text: "" };
     return b;
   });
 
@@ -71,6 +73,7 @@ export function seedState(): State {
     blackouts: { [`h-vns-1|${addDays(today, 6)}`]: true },
     rules: structuredClone(DEFAULT_RULES),
     ruleVersion: 1,
+    peaks: structuredClone(PEAKS),
     audit: [{ ts: `${today}T09:00:00`, actor: "System", action: "Prototype loaded with sample data" }],
     compare: [],
     seq,

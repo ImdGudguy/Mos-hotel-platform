@@ -5,7 +5,7 @@ import { seedState } from "./seed";
 import type { Bi, State } from "./types";
 import { T, type TKey } from "./i18n";
 
-const KEY = "mos-prototype-v1";
+const KEY = "mos-prototype-v2"; // v2: new rules, peak dates and hotel fields (Dec 2026 gap review)
 
 type Ctx = {
   s: State;

@@ -1,6 +1,6 @@
 // Business logic for the prototype. Pure functions over State so the same
 // rules can move into the MVP backend with little change.
-import type { Booking, BookingStatus, Hotel, LedgerEntry, PaymentType, PointLot, State } from "./types";
+import type { Booking, BookingStatus, Hotel, LedgerEntry, PaymentType, PeakPeriod, PointLot, State } from "./types";
 
 // ---------- dates (all ISO yyyy-mm-dd, IST calendar days) ----------
 export const addDays = (iso: string, n: number) => {
@@ -29,12 +29,35 @@ export const pts = (n: number) => n.toLocaleString("en-IN");
 export const rule = (s: State, key: string) => s.rules.find((r) => r.key === key)?.value ?? 0;
 export const ruleStatus = (s: State, key: string) => s.rules.find((r) => r.key === key)?.status ?? "pending";
 
-export function priceStay(s: State, nights: number, guests: number, includedGuests: number) {
+export const ruleOn = (s: State, key: string) => rule(s, key) === 1;
+
+// ---------- peak dates ----------
+export function peakOn(s: State, cityId: string, date: string): PeakPeriod | undefined {
+  if (!ruleOn(s, "peak_enabled")) return undefined;
+  return s.peaks.find((p) => (p.cityId === "all" || p.cityId === cityId) && p.from <= date && date <= p.to);
+}
+// Peak periods that touch a stay, for showing a note on search and booking screens.
+export function peaksInStay(s: State, cityId: string, checkIn: string, checkOut: string) {
+  const found = new Map<string, PeakPeriod>();
+  for (const d of nightsBetween(checkIn, checkOut)) {
+    const p = peakOn(s, cityId, d);
+    if (p) found.set(p.id, p);
+  }
+  return [...found.values()];
+}
+const roundTo50 = (n: number) => Math.round(n / 50) * 50;
+
+// Points and cash for a stay. Pass the city and check-in date to apply peak-date pricing.
+export function priceStay(s: State, nights: number, guests: number, includedGuests: number, at?: { cityId: string; checkIn: string }) {
   const perNight = nights >= 2 ? rule(s, "consecutive_points") : rule(s, "single_night_points");
+  const peakPerNight = roundTo50((perNight * rule(s, "peak_points_pct")) / 100);
+  const peakNights = at ? nightsBetween(at.checkIn, addDays(at.checkIn, nights)).filter((d) => peakOn(s, at.cityId, d)).length : 0;
   const extraGuests = Math.max(0, guests - includedGuests);
   return {
     perNight,
-    points: perNight * nights,
+    peakPerNight,
+    peakNights,
+    points: perNight * (nights - peakNights) + peakPerNight * peakNights,
     cash: extraGuests * rule(s, "third_guest_charge") * nights,
     extraGuests,
   };
@@ -71,6 +94,8 @@ export const usedPoints = (s: State) =>
   s.ledger.filter((e) => e.type === "debit").reduce((a, e) => a + Math.abs(e.points), 0);
 export const expiredPoints = (s: State) =>
   s.ledger.filter((e) => e.type === "expire").reduce((a, e) => a + Math.abs(e.points), 0);
+// How many single nights the available balance buys at today's rate.
+export const nightsLeft = (s: State) => Math.floor(available(s) / Math.max(1, rule(s, "single_night_points")));
 
 function creditLot(s: State, source: PointLot["source"], points: number, expires: string, ref: string, actor: string) {
   const lot: PointLot = { id: nextId(s, "LOT"), source, points, remaining: points, expires, createdAt: s.today };
@@ -127,8 +152,40 @@ export function gstOn(s: State, amount: number) {
   return Math.round((amount * rule(s, "gst_pct")) / 100);
 }
 
-export function purchase(s: State, type: Extract<PaymentType, "membership" | "topup" | "renewal">, method: "UPI" | "Card" | "Net banking" | "Offline") {
-  const price = rule(s, `${type === "membership" ? "membership" : type}_price`);
+export type Product = Extract<PaymentType, "membership" | "starter" | "topup" | "renewal">;
+type Method = "UPI" | "Card" | "Net banking" | "Offline";
+
+export const productPrice = (s: State, p: Product) => rule(s, `${p}_price`);
+export const productPoints = (s: State, p: Product) => rule(s, `${p}_points`);
+
+// The membership end date a purchase would produce, for showing before payment.
+export function termAfter(s: State, p: Product) {
+  const m = s.member.membership;
+  const days = rule(s, "membership_days");
+  if (p === "topup") return m?.end ?? s.today;
+  if (p === "renewal" && m && m.status === "active" && ruleOn(s, "early_renew_from_expiry")) return addDays(m.end, days);
+  return addDays(s.today, days - 1);
+}
+
+// Points that renewing now would carry forward, and until when.
+export function carryPreview(s: State) {
+  const m = s.member.membership;
+  if (!m || m.status !== "active") return { points: 0, until: s.today };
+  const cap = rule(s, "renew_carry_cap");
+  const until = addDays(m.end, rule(s, "renew_carry_days"));
+  const open = liveLots(s).filter((l) => l.remaining > 0 && l.expires <= m.end && l.source !== "carry").reduce((a, l) => a + l.remaining, 0);
+  return { points: Math.min(cap, open), until };
+}
+
+export function purchase(s: State, type: Product, method: Method) {
+  if (type === "starter" && !ruleOn(s, "starter_enabled")) throw new Error("Yatra plan is switched off");
+  const m = s.member.membership;
+  const active = m?.status === "active";
+  if (type === "topup") {
+    if (!active) throw new Error("Top-up needs an active membership");
+    if (diffDays(s.today, m!.end) < rule(s, "topup_cutoff_days")) throw new Error("topupClosed");
+  }
+  const price = productPrice(s, type);
   const gst = gstOn(s, price);
   const payId = nextId(s, "PAY");
   s.payments.unshift({
@@ -136,18 +193,61 @@ export function purchase(s: State, type: Extract<PaymentType, "membership" | "to
     invoiceNo: `MOS/26-27/${String(s.payments.length + 1).padStart(4, "0")}`, memberName: s.member.name,
   });
   const actor = method === "Offline" ? "Admin (offline payment)" : "Payment gateway";
-  if (type === "membership" || type === "renewal") {
-    const days = rule(s, "membership_days");
-    const end = addDays(s.today, days - 1);
-    s.member.membership = { start: s.today, end, status: "active" };
-    creditLot(s, type, rule(s, `${type}_points`), end, payId, actor);
-    // Decision 6 pending: earlier lots keep their own expiry date.
+  if (type === "topup") {
+    creditLot(s, "topup", productPoints(s, "topup"), m!.end, payId, actor);
   } else {
-    if (!s.member.membership || s.member.membership.status !== "active") throw new Error("Top-up needs an active membership");
-    creditLot(s, "topup", rule(s, "topup_points"), s.member.membership.end, payId, actor);
+    const end = termAfter(s, type);
+    if (type === "renewal" && active) {
+      // Decision 6 (pending): carry unused points forward, up to a cap, for a set time after the old expiry.
+      const carry = carryPreview(s);
+      let left = carry.points;
+      for (const lot of liveLots(s).filter((l) => l.remaining > 0 && l.expires <= m!.end && l.source !== "carry").sort((a, b) => a.expires.localeCompare(b.expires))) {
+        if (left <= 0) break;
+        const take = Math.min(lot.remaining, left);
+        lot.remaining -= take;
+        left -= take;
+        ledger(s, { type: "carry", points: -take, ref: payId, lotId: lot.id, note: `Moved to carried-forward points`, actor: "System" });
+      }
+      if (carry.points > 0) {
+        const lot: PointLot = { id: nextId(s, "LOT"), source: "carry", points: carry.points, remaining: carry.points, expires: carry.until, createdAt: s.today };
+        s.lots.push(lot);
+        ledger(s, { type: "carry", points: carry.points, ref: payId, lotId: lot.id, note: `Carried forward on renewal, valid to ${carry.until}`, actor: "System" });
+      }
+    }
+    const start = type === "renewal" && active && ruleOn(s, "early_renew_from_expiry") ? m!.start : s.today;
+    s.member.membership = { start, end, status: "active", plan: type === "starter" ? "starter" : "annual" };
+    creditLot(s, type, productPoints(s, type), end, payId, actor);
   }
   log(s, s.member.name, `Paid ${inr(price + gst)} for ${type} (${method})`);
   return payId;
+}
+
+// Decision 18 (pending): full refund within the cooling-off window if no points from that purchase were used.
+export function coolingOff(s: State) {
+  const m = s.member.membership;
+  const pay = s.payments.find((p) => p.memberName === s.member.name && ["membership", "starter"].includes(p.type) && p.status === "success");
+  if (!m || m.status !== "active" || !pay) return { ok: false as const, why: "none" };
+  const daysSince = diffDays(pay.ts.slice(0, 10), s.today);
+  const lot = s.lots.find((l) => s.ledger.some((e) => e.type === "credit" && e.ref === pay.id && e.lotId === l.id));
+  const later = s.payments.some((p) => p.memberName === s.member.name && p.ts > pay.ts && ["topup", "renewal"].includes(p.type));
+  const left = rule(s, "cooling_off_days") - daysSince;
+  if (left <= 0) return { ok: false as const, why: "window", pay, lot };
+  if (!lot || lot.remaining !== lot.points || heldPoints(s) > 0 || later) return { ok: false as const, why: "used", pay, lot, left };
+  return { ok: true as const, pay, lot, left };
+}
+
+export function cancelMembership(s: State) {
+  const c = coolingOff(s);
+  if (!c.ok) throw new Error("coolingOffClosed");
+  c.pay.status = "refunded";
+  s.payments.unshift({
+    id: nextId(s, "PAY"), ts: nowTs(s), type: "refund", amount: -c.pay.amount, gst: -c.pay.gst, total: -c.pay.total, method: c.pay.method,
+    status: "success", invoiceNo: `CN/26-27/${String(s.payments.length + 1).padStart(4, "0")}`, ref: c.pay.id, memberName: s.member.name,
+  });
+  ledger(s, { type: "adjust", points: -c.lot.remaining, ref: c.pay.id, lotId: c.lot.id, note: "Membership cancelled in the refund window, fee refunded", actor: s.member.name });
+  c.lot.remaining = 0;
+  s.member.membership = null;
+  log(s, s.member.name, `Cancelled membership within ${rule(s, "cooling_off_days")} days, refunded ${inr(c.pay.total)}`);
 }
 
 // ---------- availability ----------
@@ -176,8 +276,10 @@ export function eligibility(s: State, checkIn: string, checkOut: string, pointsN
   else if (checkOut > addDays(s.member.membership.end, 1)) issues.push({ code: "beyondMembership" });
   if (checkIn < s.today) issues.push({ code: "pastDate" });
   if (available(s) < pointsNeeded) issues.push({ code: "notEnoughPoints" });
+  const upcoming = s.bookings.filter((b) => b.memberId === "me" && ["pending", "confirmed"].includes(b.status) && b.checkIn >= s.today).length;
+  if (upcoming >= rule(s, "max_active_bookings")) issues.push({ code: "tooManyBookings", pendingRule: ruleStatus(s, "max_active_bookings") === "pending" });
   const nights = diffDays(checkIn, checkOut);
-  if (nights === 1) {
+  if (nights === 1 && rule(s, "gap_nights") > 0) {
     const gap = rule(s, "gap_nights");
     const mine = s.bookings.filter((b) => b.memberId === "me" && ACTIVE.concat("completed").includes(b.status));
     const clash = mine.some((b) => {
@@ -190,6 +292,8 @@ export function eligibility(s: State, checkIn: string, checkOut: string, pointsN
   return issues;
 }
 
+export const instantFor = (s: State, h: Hotel) => h.confirmMode === "instant" && ruleOn(s, "instant_confirm");
+
 export function createBooking(
   s: State,
   p: { hotelId: string; roomTypeId: string; checkIn: string; checkOut: string; guests: number; guestName: string; idConsent: boolean },
@@ -197,7 +301,7 @@ export function createBooking(
   const hotel = s.hotels.find((h) => h.id === p.hotelId)!;
   const room = hotel.rooms.find((r) => r.id === p.roomTypeId)!;
   const nights = diffDays(p.checkIn, p.checkOut);
-  const price = priceStay(s, nights, p.guests, room.maxGuests);
+  const price = priceStay(s, nights, p.guests, room.maxGuests, { cityId: hotel.cityId, checkIn: p.checkIn });
   // Recheck availability right before holding points (Section 9).
   if (rangeLeft(s, p.hotelId, p.roomTypeId, p.checkIn, p.checkOut) < 1) throw new Error("soldOut");
   const blocking = eligibility(s, p.checkIn, p.checkOut, price.points).filter((i) => !i.pendingRule);
@@ -209,6 +313,7 @@ export function createBooking(
     holds: [], status: "pending", createdAt: nowTs(s), escalated: false, idConsent: p.idConsent,
     history: [{ ts: nowTs(s), status: "pending", actor: s.member.name, note: "Booking requested, points held" }],
     ruleVersion: s.ruleVersion,
+    peakNights: price.peakNights,
   };
   b.holds = holdPoints(s, price.points, id);
   if (price.cash > 0) {
@@ -219,6 +324,8 @@ export function createBooking(
   }
   s.bookings.unshift(b);
   log(s, s.member.name, `Requested booking ${id} at ${hotel.name.en}`);
+  // Decision 12 (pending): rooms inside a guaranteed allotment confirm at once.
+  if (instantFor(s, hotel)) setBookingStatus(s, id, "confirmed", "MOS (guaranteed room)", "Confirmed instantly from the hotel's committed rooms");
   return id;
 }
 
@@ -233,6 +340,28 @@ function refundCash(s: State, b: Booking, actor: string) {
   log(s, actor, `Refunded ${inr(b.cashCharge)} for ${b.id}`);
 }
 
+// What a member cancellation would do right now (Decision 16, pending).
+export function cancelTerms(s: State, b: Booking) {
+  const free = b.status === "pending" || diffDays(s.today, b.checkIn) >= rule(s, "free_cancel_days");
+  const forfeitPct = free ? 0 : rule(s, "late_cancel_forfeit_pct");
+  const forfeit = Math.round((b.points * forfeitPct) / 100);
+  return { free, forfeitPct, forfeit, restore: b.points - forfeit, freeUntil: addDays(b.checkIn, -rule(s, "free_cancel_days")) };
+}
+
+// Give back `amount` points from a booking's holds, newest-expiry lots last.
+function restorePart(s: State, b: Booking, amount: number, note: string, actor: string) {
+  let left = amount;
+  for (const h of b.holds) {
+    if (left <= 0) break;
+    const take = Math.min(h.points, left);
+    const lot = s.lots.find((l) => l.id === h.lotId);
+    if (lot) lot.remaining += take;
+    left -= take;
+    ledger(s, { type: "release", points: take, ref: b.id, lotId: h.lotId, note, actor });
+  }
+  b.holds = [];
+}
+
 export function setBookingStatus(s: State, id: string, to: BookingStatus, actor: string, note?: string) {
   const b = s.bookings.find((x) => x.id === id);
   if (!b) return;
@@ -243,31 +372,67 @@ export function setBookingStatus(s: State, id: string, to: BookingStatus, actor:
     refundCash(s, b, actor);
   }
   if (to === "cancelled") {
-    const freeDays = rule(s, "free_cancel_days");
-    const free = diffDays(s.today, b.checkIn) >= freeDays;
+    const t = cancelTerms(s, b);
     if (from === "pending") releaseHolds(s, b, "Member cancelled, points released", actor);
-    else if (free && b.memberId === "me") {
-      for (const h of b.holds) {
-        const lot = s.lots.find((l) => l.id === h.lotId);
-        if (lot) lot.remaining += h.points;
-        ledger(s, { type: "release", points: h.points, ref: b.id, lotId: h.lotId, note: "Cancelled within free window, points restored", actor });
-      }
-      b.holds = [];
+    else restorePart(s, b, t.restore, t.free ? "Cancelled within free window, points restored" : `Late cancellation: ${t.forfeitPct}% of points kept`, actor);
+    if (!t.free) {
+      b.forfeited = t.forfeit;
+      b.hotelSharePct = rule(s, "late_share_pct");
     }
-    if (from === "pending" || free) refundCash(s, b, actor);
+    if (from === "pending" || t.free) refundCash(s, b, actor);
   }
+  if (to === "no_show") b.hotelSharePct = rule(s, "late_share_pct");
   if (to === "hotel_failure") {
-    for (const h of b.holds) {
-      const lot = s.lots.find((l) => l.id === h.lotId);
-      if (lot) lot.remaining += h.points;
-      ledger(s, { type: "release", points: h.points, ref: b.id, lotId: h.lotId, note: "Hotel failure, points restored", actor });
-    }
-    b.holds = [];
+    restorePart(s, b, b.points, "Hotel failure, points restored", actor);
     refundCash(s, b, actor);
+    b.penalty = rule(s, "hotel_failure_penalty");
+    const bonus = rule(s, "hotel_failure_bonus");
+    if (bonus > 0 && b.memberId === "me") {
+      const end = s.member.membership?.end ?? addDays(s.today, 90);
+      creditLot(s, "goodwill", bonus, end, b.id, actor);
+    }
+    const h = s.hotels.find((x) => x.id === b.hotelId);
+    if (h) h.failures = (h.failures ?? 0) + 1;
   }
   b.status = to;
   b.history.push({ ts: nowTs(s), status: to, actor, note });
   log(s, actor, `${b.id}: ${from} → ${to}${note ? ` (${note})` : ""}`);
+}
+
+// Hotel failure with a move: MOS rebooks the guest elsewhere at its own cost.
+// The member's points move to the new booking, so nothing is lost or charged twice.
+export function rebookAfterFailure(s: State, failedId: string, hotelId: string, roomTypeId: string, actor: string) {
+  const old = s.bookings.find((x) => x.id === failedId);
+  if (!old) throw new Error("notFound");
+  if (rangeLeft(s, hotelId, roomTypeId, old.checkIn, old.checkOut) < 1) throw new Error("soldOut");
+  const hotel = s.hotels.find((h) => h.id === hotelId)!;
+  const id = nextId(s, "MOS");
+  const nb: Booking = {
+    ...structuredClone(old), id, hotelId, roomTypeId, status: "confirmed", createdAt: nowTs(s), escalated: false, fundedBy: "mos", rebookOf: old.id,
+    forfeited: undefined, hotelSharePct: undefined, penalty: undefined, rating: undefined, cashCharge: old.cashCharge,
+    history: [{ ts: nowTs(s), status: "confirmed", actor, note: `Moved here by MOS after ${old.id} could not be honoured` }],
+  };
+  // Points stay spent: the new stay replaces the failed one.
+  old.holds = [];
+  old.penalty = rule(s, "hotel_failure_penalty");
+  old.status = "hotel_failure";
+  old.history.push({ ts: nowTs(s), status: "hotel_failure", actor, note: `Guest moved to ${hotel.name.en} (${id}) at MOS's cost` });
+  const failedHotel = s.hotels.find((h) => h.id === old.hotelId);
+  if (failedHotel) failedHotel.failures = (failedHotel.failures ?? 0) + 1;
+  s.bookings.unshift(nb);
+  log(s, actor, `${old.id}: hotel failure, guest rebooked at ${hotel.name.en} as ${id}`);
+  return id;
+}
+
+export function rateStay(s: State, id: string, stars: number, text: string) {
+  const b = s.bookings.find((x) => x.id === id);
+  if (!b || b.status !== "completed") throw new Error("notCompleted");
+  b.rating = { stars, text };
+  const h = s.hotels.find((x) => x.id === b.hotelId);
+  if (h) {
+    h.rating = { avg: Math.round(((h.rating.avg * h.rating.count + stars) / (h.rating.count + 1)) * 10) / 10, count: h.rating.count + 1 };
+  }
+  log(s, s.member.name, `Rated ${b.id} ${stars}/5`);
 }
 
 export function escalate(s: State, id: string) {
@@ -298,13 +463,28 @@ export function adjustPoints(s: State, delta: number, reason: string, maker: str
 }
 
 // ---------- hotel settlement ----------
+// What the hotel earns for a booking in its settlement statement.
 export function payoutFor(s: State, b: Booking) {
   const hotel = s.hotels.find((h) => h.id === b.hotelId)!;
   const room = hotel.rooms.find((r) => r.id === b.roomTypeId)!;
   const extra = Math.max(0, b.guests - room.maxGuests);
-  const base = rule(s, "hotel_payout") * b.nights;
-  const extraPay = extra * rule(s, "third_guest_payout") * b.nights;
-  return { base, extraPay, total: base + extraPay };
+  const nights = nightsBetween(b.checkIn, b.checkOut);
+  const peak = nights.filter((d) => peakOn(s, hotel.cityId, d)).length;
+  const fullBase = rule(s, "hotel_payout") * (nights.length - peak) + rule(s, "peak_payout") * peak;
+  const fullExtra = extra * rule(s, "third_guest_payout") * nights.length;
+  let pct = 100;
+  let kind: "stay" | "share" | "penalty" | "none" = "stay";
+  if (b.status === "no_show" || (b.status === "cancelled" && b.forfeited)) { pct = b.hotelSharePct ?? rule(s, "late_share_pct"); kind = "share"; }
+  else if (b.status === "hotel_failure") { pct = 0; kind = "penalty"; }
+  else if (!["completed", "checked_in", "confirmed"].includes(b.status)) { pct = 0; kind = "none"; }
+  const base = Math.round((fullBase * pct) / 100);
+  const extraPay = kind === "stay" ? fullExtra : 0;
+  const deduction = kind === "penalty" ? b.penalty ?? 0 : 0;
+  return { base, extraPay, deduction, peakNights: peak, pct, kind, total: base + extraPay - deduction };
 }
+
+// Bookings that belong in a hotel's settlement: stays, shares for late cancellations and no-shows, and failure deductions.
+export const settles = (b: Booking) =>
+  b.status === "completed" || b.status === "no_show" || b.status === "hotel_failure" || (b.status === "cancelled" && !!b.forfeited);
 
 export { log as auditLog };

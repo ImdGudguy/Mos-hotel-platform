@@ -1,9 +1,9 @@
 "use client";
 import { useState } from "react";
 import { useStore } from "@/lib/store";
-import { auditLog, fmtDate, nowTs } from "@/lib/engine";
+import { auditLog, cancelMembership, coolingOff, fmtDate, inr, nowTs, rule } from "@/lib/engine";
 import { go, type Route } from "@/lib/router";
-import { Button, Card, cx, Field, inputCls, Notice, PageTitle, PhotoImg } from "@/components/ui";
+import { Badge, Button, Card, cx, Field, inputCls, Modal, Notice, PageTitle, PhotoImg } from "@/components/ui";
 import { CityScene } from "@/components/art";
 import { CITY_PHOTOS } from "@/lib/photos";
 
@@ -105,6 +105,10 @@ export function Account() {
   const [marketing, setMarketing] = useState(!!s.member.marketingConsent);
   const [saved, setSaved] = useState(false);
   const [dataNote, setDataNote] = useState(false);
+  const [askCancel, setAskCancel] = useState(false);
+  const [cancelDone, setCancelDone] = useState(false);
+  const { b } = useStore();
+  const cool = coolingOff(s);
   const initials = s.member.name.split(" ").map((w) => w[0]).slice(0, 2).join("");
   const m = s.member.membership;
   return (
@@ -139,6 +143,30 @@ export function Account() {
           {saved && <span className="text-sm font-semibold text-emerald-700">✓ {t("saved")}</span>}
         </div>
       </Card>
+
+      {(cool.ok || cancelDone) && (
+        <Card className="p-6">
+          <h2 className="mb-2 text-2xl text-brand-800">{t("coolingTitle")}</h2>
+          {cancelDone ? (
+            <Notice tone="emerald">{t("cancelled")}</Notice>
+          ) : cool.ok && (
+            <>
+              <p className="text-sm text-stone-700">
+                {b({ en: `You can cancel within ${rule(s, "cooling_off_days")} days of joining, before using any points, for a full refund of ${inr(cool.pay.total)}. ${cool.left} day${cool.left === 1 ? "" : "s"} left.`, hi: `सदस्य बनने के ${rule(s, "cooling_off_days")} दिन के भीतर, कोई पॉइंट इस्तेमाल करने से पहले रद्द करने पर ${inr(cool.pay.total)} का पूरा रिफंड। ${cool.left} दिन बाकी।` })}{" "}
+                <Badge tone="amber">{t("pendingPolicy")}</Badge>
+              </p>
+              <Button variant="danger" className="mt-4" onClick={() => setAskCancel(true)}>{t("cancelMembership")}</Button>
+            </>
+          )}
+        </Card>
+      )}
+      <Modal open={askCancel} onClose={() => setAskCancel(false)} title={t("cancelMembership")}>
+        <p className="text-sm text-stone-700">{cool.ok ? b({ en: `Your ${inr(cool.pay.total)} goes back to your ${cool.pay.method} payment and your membership points are removed.`, hi: `आपके ${inr(cool.pay.total)} आपके ${cool.pay.method} भुगतान पर वापस जाएंगे और सदस्यता पॉइंट्स हटा दिए जाएंगे।` }) : null}</p>
+        <div className="mt-4 flex justify-end gap-2">
+          <Button variant="secondary" onClick={() => setAskCancel(false)}>{t("back")}</Button>
+          <Button variant="danger" onClick={() => { act((d) => cancelMembership(d)); setAskCancel(false); setCancelDone(true); }}>{t("cancelMembership")}</Button>
+        </div>
+      </Modal>
 
       <Card className="p-6">
         <h2 className="mb-2 text-2xl text-brand-800">{t("privacyData")}</h2>

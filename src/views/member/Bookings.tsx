@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRunAct, useStore } from "@/lib/store";
 import { CITIES } from "@/lib/data";
-import { available, createBooking, diffDays, eligibility, fmtDate, inr, priceStay, pts, rule, setBookingStatus } from "@/lib/engine";
+import { addDays, available, cancelTerms, createBooking, diffDays, eligibility, fmtDate, inr, instantFor, peaksInStay, priceStay, pts, rateStay, rule, setBookingStatus } from "@/lib/engine";
 import { back, go, type Route } from "@/lib/router";
 import { Badge, Button, Card, cx, Field, HotelArt, inputCls, Modal, Notice, PageTitle, StatusBadge } from "@/components/ui";
 import { Ico } from "@/components/art";
@@ -25,11 +25,14 @@ export function Book({ route }: { route: Route }) {
   if (!h || !room) return <Notice tone="rose">Room not found.</Notice>;
 
   const nights = diffDays(checkIn, checkOut);
-  const price = priceStay(s, nights, guests, room.maxGuests);
+  const price = priceStay(s, nights, guests, room.maxGuests, { cityId: h.cityId, checkIn });
+  const peaks = peaksInStay(s, h.cityId, checkIn, checkOut);
+  const instant = instantFor(s, h);
   const issues = eligibility(s, checkIn, checkOut, price.points);
   const blocking = issues.filter((i) => !i.pendingRule);
   const warnings = issues.filter((i) => i.pendingRule);
   const city = CITIES.find((c) => c.id === h.cityId)!;
+  const cancelUntil = addDays(checkIn, -rule(s, "free_cancel_days"));
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -53,14 +56,25 @@ export function Book({ route }: { route: Route }) {
         </dl>
 
         <div className="mt-5 space-y-2 rounded-lg bg-stone-50 p-4 text-sm">
-          <div className="flex justify-between"><span>{pts(price.perNight)} × {nights} {nights > 1 ? t("nights") : t("night")}</span><span className="font-semibold">{pts(price.points)} {t("points")}</span></div>
+          {nights - price.peakNights > 0 && (
+            <div className="flex justify-between"><span>{pts(price.perNight)} × {nights - price.peakNights} {nights - price.peakNights > 1 ? t("nights") : t("night")}</span><span className="font-semibold">{pts(price.perNight * (nights - price.peakNights))} {t("points")}</span></div>
+          )}
+          {price.peakNights > 0 && (
+            <div className="flex justify-between"><span>{pts(price.peakPerNight)} × {price.peakNights} {price.peakNights > 1 ? t("peakNights") : t("peakNight")} <span className="text-xs text-gold-500">({peaks.map((p) => b(p.name)).join(", ")})</span></span><span className="font-semibold">{pts(price.peakPerNight * price.peakNights)} {t("points")}</span></div>
+          )}
           {price.cash > 0 && (
             <div className="flex justify-between"><span>{t("extraGuestCharge")} <Badge tone="amber">{t("pendingPolicy")}</Badge></span><span className="font-semibold">{inr(price.cash)}</span></div>
           )}
           <div className="flex justify-between border-t border-stone-200 pt-2 font-bold"><span>{t("pointsToHold")}</span><span className="text-brand-700">{pts(price.points)}</span></div>
           <div className="flex justify-between text-stone-600"><span>{t("afterBooking")}</span><span>{pts(Math.max(0, available(s) - price.points))}</span></div>
         </div>
-        <p className="mt-3 text-sm text-stone-600">{t("holdExplain")}</p>
+        <p className="mt-3 flex gap-2 text-sm text-stone-600">
+          {instant ? (
+            <><Ico name="check" className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /><span><b className="text-emerald-700">{t("instantConfirm")}.</b> {b({ en: "This hotel guarantees its rooms to MOS, so your booking is confirmed the moment you book.", hi: "यह होटल MOS को कमरों की गारंटी देता है, इसलिए बुक करते ही आपकी बुकिंग कन्फर्म हो जाती है।" })}</span></>
+          ) : (
+            <><Ico name="clock" className="mt-0.5 h-4 w-4 shrink-0 text-gold-500" /><span>{b({ en: `Points are held until the hotel confirms, within ${rule(s, "confirm_hours")} hours. If the hotel declines or does not reply in time, the points come back and any charge is refunded.`, hi: `होटल के ${rule(s, "confirm_hours")} घंटे में कन्फर्म करने तक पॉइंट्स होल्ड रहेंगे। होटल मना करे या समय पर जवाब न दे, तो पॉइंट्स वापस और शुल्क रिफंड होगा।` })}</span></>
+          )}
+        </p>
 
         <div className="mt-5 space-y-3">
           <Field label={t("guestName")}>
@@ -72,7 +86,7 @@ export function Book({ route }: { route: Route }) {
           </label>
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" className="mt-1" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
-            <span>{t("agreeTerms")}: {t("cancelTerms")} <Badge tone="amber">{t("pendingPolicy")}</Badge></span>
+            <span>{t("agreeTerms")}: {b({ en: `free cancellation until ${fmtDate(cancelUntil)}. After that, ${rule(s, "late_cancel_forfeit_pct")}% of the points are kept, and a no-show keeps them all.`, hi: `${fmtDate(cancelUntil, "hi")} तक मुफ्त कैंसलेशन। उसके बाद ${rule(s, "late_cancel_forfeit_pct")}% पॉइंट्स कट जाते हैं, और न आने पर सभी।` })} <Badge tone="amber">{t("pendingPolicy")}</Badge></span>
           </label>
         </div>
 
@@ -138,6 +152,8 @@ export function BookingDetail({ route }: { route: Route }) {
   const run = useRunAct();
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [pdfNote, setPdfNote] = useState(false);
+  const [stars, setStars] = useState(0);
+  const [review, setReview] = useState("");
   const bk = s.bookings.find((x) => x.id === route.path[1]);
   if (!bk) return <Notice tone="rose">Booking not found.</Notice>;
   const h = s.hotels.find((y) => y.id === bk.hotelId)!;
@@ -145,7 +161,7 @@ export function BookingDetail({ route }: { route: Route }) {
   const city = CITIES.find((c) => c.id === h.cityId)!;
   const isNew = route.q.get("new") === "1";
   const canCancel = ["pending", "confirmed"].includes(bk.status) && bk.checkIn >= s.today;
-  const freeWindow = diffDays(s.today, bk.checkIn) >= rule(s, "free_cancel_days");
+  const terms = cancelTerms(s, bk);
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -153,6 +169,10 @@ export function BookingDetail({ route }: { route: Route }) {
       {isNew && bk.status === "pending" && (
         <div className="mb-4"><Notice tone="emerald"><b>{t("requested")}.</b> {t("requestedSub")}</Notice></div>
       )}
+      {isNew && bk.status === "confirmed" && (
+        <div className="mb-4"><Notice tone="emerald"><b>{t("confirmedInstant")}.</b> {t("confirmedInstantSub")}</Notice></div>
+      )}
+      {bk.fundedBy === "mos" && <div className="mb-4"><Notice tone="sky">{t("movedByMos")}</Notice></div>}
       <Card className="overflow-hidden">
         <div className="relative h-44 text-white">
           <HotelArt hotel={h} className="absolute inset-0" />
@@ -187,6 +207,26 @@ export function BookingDetail({ route }: { route: Route }) {
 
       <BookingTracker status={bk.status} />
 
+      {bk.status === "completed" && bk.memberId === "me" && (
+        <Card className="mt-6 p-5">
+          {bk.rating ? (
+            <div className="flex items-center gap-3">
+              <span className="text-sm font-semibold text-stone-600">{t("yourRating")}</span>
+              <Stars value={bk.rating.stars} />
+              {bk.rating.text && <span className="text-sm text-stone-600">“{bk.rating.text}”</span>}
+            </div>
+          ) : (
+            <>
+              <h2 className="font-display text-2xl text-brand-800">{t("rateStay")}</h2>
+              <p className="mt-1 text-sm text-stone-600">{t("rateSub")}</p>
+              <div className="mt-3"><Stars value={stars} onPick={setStars} /></div>
+              <textarea className={cx(inputCls, "mt-3 min-h-20")} placeholder={t("ratePlaceholder")} value={review} onChange={(e) => setReview(e.target.value)} />
+              <Button className="mt-3" disabled={!stars} onClick={() => run((d) => rateStay(d, bk.id, stars, review.trim()))}>{t("submitRating")}</Button>
+            </>
+          )}
+        </Card>
+      )}
+
       <h2 className="mb-2 mt-6 font-bold">{t("timeline")}</h2>
       <Card className="p-4">
         <ol className="space-y-3">
@@ -206,8 +246,10 @@ export function BookingDetail({ route }: { route: Route }) {
         <Button variant="danger" className="mt-5" onClick={() => setConfirmCancel(true)}>{t("cancelBooking")}</Button>
       )}
       <Modal open={confirmCancel} onClose={() => setConfirmCancel(false)} title={t("cancelBooking")}>
-        <Notice tone={bk.status === "pending" || freeWindow ? "emerald" : "rose"}>
-          {bk.status === "pending" || freeWindow ? `${t("freeCancelNote")}: ${pts(bk.points)} ${t("points")} ↩` : t("lateCancelNote")}
+        <Notice tone={terms.free ? "emerald" : "amber"}>
+          {terms.free
+            ? `${t("freeCancelNote")}: ${pts(bk.points)} ${t("points")} ↩${bk.cashCharge ? ` · ${inr(bk.cashCharge)} ↩` : ""}`
+            : b({ en: `${t("lateCancelNote")}: ${pts(terms.restore)} points come back and ${pts(terms.forfeit)} are kept.`, hi: `${t("lateCancelNote")}: ${pts(terms.restore)} पॉइंट्स वापस मिलेंगे और ${pts(terms.forfeit)} कट जाएंगे।` })}
         </Notice>
         <p className="mt-2 text-xs text-stone-500"><Badge tone="amber">{t("pendingPolicy")}</Badge></p>
         <div className="mt-4 flex justify-end gap-2">
@@ -250,6 +292,25 @@ function BookingTracker({ status }: { status: BookingStatus }) {
         })}
       </ol>
       {failed && <p className="mt-3 text-center text-sm font-medium text-rose-700">{t(`st_${status}`)}</p>}
+    </div>
+  );
+}
+
+function Stars({ value, onPick }: { value: number; onPick?: (n: number) => void }) {
+  return (
+    <div className="flex gap-1" role={onPick ? "radiogroup" : undefined}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <button
+          key={n}
+          type="button"
+          disabled={!onPick}
+          onClick={() => onPick?.(n)}
+          aria-label={`${n} / 5`}
+          className={cx("text-2xl leading-none transition", n <= value ? "text-gold-400" : "text-stone-300", onPick && "hover:scale-110")}
+        >
+          ★
+        </button>
+      ))}
     </div>
   );
 }
