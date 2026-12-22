@@ -8,6 +8,7 @@ import { Button, cx, Field, inputCls, PhotoImg } from "@/components/ui";
 import { calm, Embers, range, River, Tilt, useCount, useScroll } from "@/components/motion";
 import { CITY_PHOTOS, HERO_PHOTO } from "@/lib/photos";
 import { CityScene, Ico, VaranasiScene } from "@/components/art";
+import { Doorman, type Pose } from "@/components/Doorman";
 import { MemberCard } from "@/components/MemberCard";
 
 export function SearchForm({ initial, dark }: { initial?: { city?: string; in?: string; out?: string; g?: string }; dark?: boolean }) {
@@ -121,42 +122,50 @@ function Hero() {
   );
 }
 
-function CityDoor({ cityId, index }: { cityId: string; index: number }) {
+function CityDoor({ cityId, open, onPoint, onLeave }: { cityId: string; open: boolean; onPoint: () => void; onLeave: () => void }) {
   const { s, t, b } = useStore();
   const c = CITIES.find((x) => x.id === cityId)!;
   const n = s.hotels.filter((h) => h.cityId === c.id && h.status === "active").length;
   const other = s.lang === "en" ? c.name.hi : c.name.en;
   const ref = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
-  // Doors open on their own once a third of them is on screen, and stay open.
+  // Phones have no cursor: a door opens in the middle of the screen and closes as it leaves.
+  const [near, setNear] = useState(false);
   useEffect(() => {
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setOpen(true); io.disconnect(); } }, { threshold: 0.35 });
-    io.observe(ref.current!);
+    const io = new IntersectionObserver(([e]) => setNear(e.isIntersecting), { rootMargin: "-46% 0px -34% 0px" });
+    io.observe(ref.current!.querySelector(".arch")!);
     return () => io.disconnect();
   }, []);
-  const [now, setNow] = useState(false); // pointed at: skip the left-to-right wait
+  const wide = useWide();
+  const isOpen = wide ? open : near || calm();
   return (
-    <div ref={ref} className={cx("city door-col group min-w-0", open && "open")} style={{ "--wait": now ? "0s" : `calc(var(--stagger, 0) * ${index * 0.22}s)` } as CSSProperties} onPointerEnter={() => { setNow(true); setOpen(true); }}>
+    <div
+      ref={ref}
+      className={cx("city door-col group min-w-0", isOpen && "open")}
+      onPointerEnter={(e) => { if (e.pointerType === "mouse") onPoint(); }}
+      onPointerLeave={(e) => { if (e.pointerType === "mouse") onLeave(); }}
+    >
       <button
         onClick={() => go("/search" + qs({ city: c.id, in: addDays(s.today, 3), out: addDays(s.today, 4), g: 2 }))}
+        onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) onPoint(); }}
+        onBlur={onLeave}
         className="block w-full text-left outline-offset-8"
         aria-label={`${b(c.name)}, ${n} ${t("partnerHotels")}`}
       >
         <div className="relative">
-          <div className="arch door relative h-[118vw] max-h-[620px] bg-[#06110a] lg:h-[55vh]">
-            <div className="door-photo absolute inset-0"><PhotoImg photo={CITY_PHOTOS[c.id].card} w={1600} sizes="(max-width: 1024px) 100vw, 45vw" fallback={<CityScene cityId={c.id} />} /></div>
-            <div className="absolute inset-0 bg-[linear-gradient(0deg,rgb(8_23_13/0.92),rgb(8_23_13/0.25)_38%,transparent_60%)]" />
-            <div className="door-name absolute inset-x-0 bottom-0 p-5 pb-7 text-center">
-              <div className="font-display text-xl text-gold-200">{other}</div>
-              <div className="font-display text-[clamp(2.2rem,3.2vw,3.4rem)] leading-none text-white">{b(c.name)}</div>
-            </div>
+          <div className="arch door relative h-[112vw] max-h-[600px] bg-[#06110a] lg:h-[50vh]">
+            <div className="door-photo absolute inset-0"><PhotoImg photo={CITY_PHOTOS[c.id].card} w={1600} sizes="(max-width: 1024px) 100vw, 30vw" fallback={<CityScene cityId={c.id} />} /></div>
             <div className="leaf leaf-l" aria-hidden><span className="knob right-[7%]" /></div>
             <div className="leaf leaf-r" aria-hidden><span className="knob left-[7%]" /></div>
           </div>
-          <div className="spill pointer-events-none absolute inset-x-0 top-full h-24" aria-hidden />
+          {!wide && <Doorman pose={isOpen ? "open" : "greet"} className="absolute -left-3 bottom-[-6px] h-[58%]" />}
+          <div className="spill pointer-events-none absolute inset-x-0 top-full h-20" aria-hidden />
         </div>
         <div className="relative pt-5">
-          <p className="line-clamp-3 lg:line-clamp-2 text-[15px] leading-relaxed text-white/75">{b(c.story)}</p>
+          <div className="flex items-baseline justify-between gap-3">
+            <span className={cx("font-display text-[clamp(2rem,2.7vw,2.9rem)] leading-none transition-colors duration-500", isOpen ? "text-gold-200" : "text-white")}>{b(c.name)}</span>
+            <span className="font-display text-lg text-gold-300">{other}</span>
+          </div>
+          <p className="mt-3 line-clamp-3 text-[15px] leading-relaxed text-white/75 lg:line-clamp-2">{b(c.story)}</p>
           <span className="link-draw mt-3 inline-block pb-0.5 text-[15px] font-medium text-gold-200">{t("exploreCity")} ({n})</span>
         </div>
       </button>
@@ -164,17 +173,85 @@ function CityDoor({ cityId, index }: { cityId: string; index: number }) {
   );
 }
 
+function useWide() {
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const q = window.matchMedia("(min-width: 1024px)");
+    const on = () => setWide(q.matches);
+    on();
+    q.addEventListener("change", on);
+    return () => q.removeEventListener("change", on);
+  }, []);
+  return wide;
+}
+
+// The darbaan looks after the four doors. Point at one and he comes over while it
+// opens; move away and it closes. Left alone, he walks the row and opens each in turn.
 function CityDoors() {
   const { t } = useStore();
+  const row = useRef<HTMLDivElement>(null);
+  const wide = useWide();
+  const [seen, setSeen] = useState(false);
+  const [point, setPoint] = useState<number | null>(null);
+  const [open, setOpen] = useState<number | null>(null);
+  const [man, setMan] = useState<{ x: number; ms: number; pose: Pose; back: boolean }>({ x: -400, ms: 0, pose: "greet", back: false });
+  const at = useRef({ i: -1, x: -400 });
+
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => setSeen(e.isIntersecting), { threshold: 0.45 });
+    io.observe(row.current!);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!wide || !seen || calm()) return;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const after = (ms: number, fn: () => void) => void timers.push(setTimeout(fn, ms));
+    // Walks to door i and returns how long that takes.
+    const walk = (i: number, hurry: boolean) => {
+      const door = row.current!.querySelectorAll<HTMLElement>(".door-col")[i];
+      const x = door.offsetLeft - 30;
+      const dist = Math.abs(x - at.current.x);
+      const ms = dist < 4 ? 0 : Math.max(450, Math.min(hurry ? 850 : 1900, dist * (hurry ? 1.1 : 3.4)));
+      if (ms) setMan({ x, ms, pose: "walk", back: x < at.current.x });
+      at.current = { i, x };
+      after(ms, () => setMan({ x, ms: 0, pose: "open", back: false }));
+      return ms;
+    };
+    if (point !== null) {
+      setOpen(point);
+      walk(point, true);
+    } else {
+      setOpen(null);
+      const round = (i: number) => {
+        const ms = walk(i, false);
+        after(ms + 150, () => setOpen(i));
+        after(ms + 3400, () => { setOpen(null); setMan((m) => ({ ...m, pose: "greet" })); });
+        after(ms + 5200, () => round((i + 1) % CITIES.length));
+      };
+      const first = at.current.i < 0;
+      if (!first) after(150, () => setMan((m) => ({ ...m, ms: 0, pose: "greet" })));
+      after(first ? 200 : 2200, () => round((at.current.i + 1) % CITIES.length));
+    }
+    return () => timers.forEach(clearTimeout);
+  }, [wide, seen, point]);
+
   return (
-    <section id="cities" className="bg-night text-white">
-      <div className="mx-auto flex max-w-[1500px] flex-col justify-center px-5 py-20 sm:px-8 lg:min-h-screen lg:[--stagger:1]">
+    <section id="cities" className="overflow-x-clip bg-night text-white">
+      <div className="mx-auto flex max-w-[1500px] flex-col justify-center px-5 py-20 sm:px-8 lg:min-h-screen">
         <div className="mb-10 flex flex-wrap items-end justify-between gap-x-10 gap-y-3 lg:mb-7">
           <h2 className="text-[clamp(2.6rem,5vw,5rem)] leading-none">{t("doorsTitle")}</h2>
           <p className="max-w-xs text-white/75">{t("doorsSub")}</p>
         </div>
-        <div className="cities flex flex-col gap-16 lg:flex-row lg:gap-6">
-          {CITIES.map((c, i) => <CityDoor key={c.id} cityId={c.id} index={i} />)}
+        <div ref={row} className="relative flex flex-col gap-16 lg:flex-row lg:gap-10">
+          {CITIES.map((c, i) => (
+            <CityDoor key={c.id} cityId={c.id} open={open === i || (wide && calm())} onPoint={() => setPoint(i)} onLeave={() => setPoint((p) => (p === i ? null : p))} />
+          ))}
+          {wide && !calm() && (
+            <div className="pointer-events-none absolute left-0 top-0 flex h-[50vh] max-h-[600px] items-end" style={{ transform: `translateX(${man.x}px)`, transition: `transform ${man.ms}ms cubic-bezier(0.35, 0, 0.55, 1)` }}>
+              <Doorman pose={man.pose} back={man.back} className="mb-[-8px] h-[33vh] max-h-[390px]" />
+            </div>
+          )}
         </div>
       </div>
     </section>

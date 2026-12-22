@@ -175,16 +175,13 @@ h1 {
 }
 .leaf,
 .door-photo,
-.door-name,
-.spill { transition-duration: 1.5s; transition-timing-function: cubic-bezier(0.6, 0, 0.15, 1); transition-delay: var(--wait, 0s); }
+.spill { transition-duration: 1.15s; transition-timing-function: cubic-bezier(0.5, 0, 0.15, 1); }
 .leaf, .door-photo { transition-property: transform, filter; }
 .leaf-l { left: 0; transform-origin: 0 50%; }
 .leaf-r { right: 0; transform-origin: 100% 50%; }
 .door-col.open .leaf-l, .door-col:focus-within .leaf-l { transform: rotateY(96deg); }
 .door-col.open .leaf-r, .door-col:focus-within .leaf-r { transform: rotateY(-96deg); }
-.door-name { opacity: 0; transition-property: opacity; }
-.door-col.open :is(.door-name, .spill), .door-col:focus-within :is(.door-name, .spill) { opacity: 1; }
-.door-col.open .door-name, .door-col:focus-within .door-name { transition-duration: 0.7s; transition-delay: calc(var(--wait, 0s) + 0.75s); }
+.door-col.open .spill, .door-col:focus-within .spill { opacity: 1; }
 .door-col.open .door-photo, .door-col:focus-within .door-photo { transform: none; filter: none; }
 .leaf::before { left: 14%; right: 14%; top: 9%; bottom: 47%; }
 .leaf::after { left: 14%; right: 14%; top: 57%; bottom: 6%; }
@@ -194,11 +191,43 @@ h1 {
 .door-photo { transform: scale(1.18); filter: brightness(0.45); }
 /* light falling out of the open door */
 .spill { opacity: 0; transition-property: opacity; background: radial-gradient(50% 100% at 50% 0, rgb(238 219 158 / 0.3), transparent); }
-.city { flex: 1 1 0; transition: flex-grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1); }
-@media (hover: hover) and (min-width: 1024px) {
-  .cities:hover .city { flex-grow: 0.82; }
-  .cities .city:hover, .cities .city:focus-within { flex-grow: 1.75; }
-}
+.city { flex: 1 1 0; }
+
+/* --- The darbaan. Joints turn from pose to pose; walking loops. --- */
+.dm { overflow: visible; }
+.dm-flip { transform-origin: 60px 0; transition: transform 0.25s; }
+.dm-up, .dm-fore, .dm-torso, .dm-head { transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1); }
+.dm-torso { transform-origin: 60px 160px; }
+.dm-head { transform-origin: 60px 74px; }
+.dm-leg { transform-origin: 60px 166px; }
+.dm-tail { transform-origin: 42px 42px; }
+.dm-eyes { transform-origin: 60px 51px; animation: dm-blink 4.2s infinite; }
+/* namaste */
+.dm-greet .dm-up-l { transform: rotate(14deg); }
+.dm-greet .dm-fore-l { transform: rotate(-131deg) scaleY(0.8); }
+.dm-greet .dm-up-r { transform: rotate(-14deg); }
+.dm-greet .dm-fore-r { transform: rotate(131deg) scaleY(0.8); }
+.dm-palms { opacity: 0; transition: opacity 0.2s; }
+.dm-hand { transition: opacity 0.2s; }
+.dm-greet .dm-hand { opacity: 0; transition-delay: 0.3s; }
+.dm-greet .dm-palms { opacity: 1; transition-delay: 0.35s; }
+.dm-greet .dm-head { transform: rotate(5deg); }
+/* hand out to the door, the other at the waist, a small bow */
+.dm-open .dm-up-r { transform: rotate(-84deg); }
+.dm-open .dm-fore-r { transform: rotate(-10deg); }
+.dm-open .dm-up-l { transform: rotate(16deg); }
+.dm-open .dm-fore-l { transform: rotate(-86deg); }
+.dm-open .dm-torso { transform: rotate(4deg); }
+.dm-open .dm-head { transform: rotate(3deg); }
+.dm-walk .dm-fore { transform: rotate(-22deg); }
+.dm-walk .dm-up-l, .dm-walk .dm-leg-f { animation: dm-swing 0.56s ease-in-out infinite alternate; }
+.dm-walk .dm-up-r, .dm-walk .dm-leg-b { animation: dm-swing 0.56s ease-in-out infinite alternate-reverse; }
+.dm-walk .dm-bob { animation: dm-bob 0.28s ease-in-out infinite alternate; }
+.dm-walk .dm-tail { animation: dm-tail 0.56s ease-in-out infinite alternate; }
+@keyframes dm-swing { from { transform: rotate(-21deg); } to { transform: rotate(21deg); } }
+@keyframes dm-bob { from { transform: none; } to { transform: translateY(-4px); } }
+@keyframes dm-tail { from { transform: rotate(4deg); } to { transform: rotate(16deg); } }
+@keyframes dm-blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(0.1); } }
 
 /* --- Page changes: the new page arrives through an arch, or a quick fade --- */
 ::view-transition-group(root) { animation-duration: 0.7s; }
