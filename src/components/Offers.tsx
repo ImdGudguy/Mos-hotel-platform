@@ -4,14 +4,14 @@ import { useStore } from "@/lib/store";
 import { CITIES } from "@/lib/data";
 import { inr, launchLeft, productPrice, rule, ruleOn, addDays, type Product } from "@/lib/engine";
 import { go, qs } from "@/lib/router";
-import { CITY_PHOTOS } from "@/lib/photos";
+import { CITY_PHOTOS, roomPhoto } from "@/lib/photos";
 import room from "@/assets/room-day.webp";
 import { Carousel } from "./Carousel";
 import { CityScene } from "./art";
 import { Doorman } from "./Doorman";
 import { MemberCard } from "./MemberCard";
 import { OpenDoor } from "./OpenDoor";
-import { Button, cx, HotelArt, PhotoImg } from "./ui";
+import { Button, cx, HotelArt, hotelSeed, PhotoImg } from "./ui";
 
 export const nightsIn = (s: Parameters<typeof rule>[0], p: Product) => Math.floor(rule(s, `${p}_points`) / Math.max(1, rule(s, "single_night_points")));
 
@@ -94,7 +94,14 @@ export function OfferDeck() {
 export function HotelStrip() {
   const { s, t, b } = useStore();
   const order = ["varanasi", "ayodhya", "prayagraj", "lucknow"];
-  const list = s.hotels.filter((h) => h.status === "active").sort((a, z) => z.rating.avg - a.rating.avg || order.indexOf(a.cityId) - order.indexOf(z.cityId));
+  const rest = s.hotels.filter((h) => h.status === "active").sort((a, z) => z.rating.avg - a.rating.avg || order.indexOf(a.cityId) - order.indexOf(z.cityId));
+  // The demo has five sample photos, so keep hotels that share one apart.
+  const list: typeof rest = [];
+  while (rest.length) {
+    const near = list.slice(-2).map((h) => roomPhoto(hotelSeed(h)));
+    const i = Math.max(0, [2, 1].map((n) => rest.findIndex((h) => !near.slice(-n).includes(roomPhoto(hotelSeed(h))))).find((k) => k >= 0) ?? 0);
+    list.push(...rest.splice(i, 1));
+  }
   return (
     <section className="overflow-hidden bg-ivory pt-24 lg:pt-32">
       <Carousel label={b({ en: "Partner hotels", hi: "पार्टनर होटल" })} count={list.length} every={4800} heading={b({ en: "Rooms behind the doors", hi: "दरवाज़ों के पीछे के कमरे" })} sub={b({ en: "Every room here is one night on your card, except on peak dates.", hi: "यहां का हर कमरा आपके कार्ड की एक रात है, पीक तारीखों को छोड़कर।" })}>
