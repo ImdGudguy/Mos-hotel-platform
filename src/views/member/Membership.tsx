@@ -1,14 +1,17 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
 import { useRunAct, useStore } from "@/lib/store";
-import { available, carryPreview, ruleStatus, diffDays, expiredPoints, expiringSoon, fmtDate, gstOn, heldPoints, inr, nightsLeft, productPoints, productPrice, pts, purchase, rule, ruleOn, termAfter, usedPoints, type Product } from "@/lib/engine";
+import { addDays, available, carryPreview, launchLeft, ruleStatus, diffDays, expiredPoints, expiringSoon, fmtDate, gstOn, heldPoints, inr, nightsLeft, productPoints, productPrice, pts, purchase, rule, ruleOn, termAfter, usedPoints, type Product } from "@/lib/engine";
+import { findReferrer } from "@/lib/accounts";
 import { go, type Route } from "@/lib/router";
-import { Badge, Button, Card, cx, Notice, PageTitle, Table } from "@/components/ui";
+import { nightsIn } from "@/components/Offers";
+import { Badge, Button, Card, cx, Field, inputCls, Notice, PageTitle, Table } from "@/components/ui";
 import type { LedgerType } from "@/lib/types";
 import { play } from "@/lib/sound";
 import { calm, Tilt, useCount, useRest } from "@/components/motion";
 import { MemberCard } from "@/components/MemberCard";
 import { FaqList, faqs } from "./Help";
+import type { TKey } from "@/lib/i18n";
 import { Ico } from "@/components/art";
 
 type PlanCard = { p: Product; title: string; note: ReactNode; enabled: boolean; why?: string; tag?: { text: string; tone: "brand" | "amber" }; featured?: boolean; extra?: ReactNode[] };
@@ -22,19 +25,27 @@ export function Plans() {
   const topupClosed = active && daysLeft < rule(s, "topup_cutoff_days");
   const carry = carryPreview(s);
   const cards: PlanCard[] = [];
+  const invited = !m && s.refCode ? findReferrer(s, s.refCode) : null;
+  const seats = launchLeft(s);
   if (!m) {
-    if (ruleOn(s, "starter_enabled")) cards.push({ p: "starter", title: t("starterTitle"), note: t("starterNote"), enabled: true, tag: ruleStatus(s, "starter_enabled") === "pending" ? { text: t("proposed"), tone: "amber" } : undefined });
+    if (seats > 0) cards.push({ p: "launch", title: t("launchTitle"), enabled: true, tag: { text: b({ en: `${seats} of ${rule(s, "launch_seats")} left`, hi: `${rule(s, "launch_seats")} में से ${seats} बचे` }), tone: "amber" },
+      note: b({ en: `Varanasi only, within ${rule(s, "launch_days")} days, outside peak dates.`, hi: `सिर्फ वाराणसी, ${rule(s, "launch_days")} दिन के अंदर, पीक तारीखों को छोड़कर।` }) });
     cards.push({ p: "membership", title: t("annual"), note: t("validFor"), enabled: true, featured: true, tag: { text: t("bestValue"), tone: "brand" } });
+    if (ruleOn(s, "starter_enabled")) cards.push({ p: "starter", title: t("starterTitle"), note: t("starterNote"), enabled: true, tag: ruleStatus(s, "starter_enabled") === "pending" ? { text: t("proposed"), tone: "amber" } : undefined });
   } else {
     const renewExtra: ReactNode[] = [];
     if (active && ruleOn(s, "early_renew_from_expiry"))
       renewExtra.push(b({ en: `Your new year runs to ${fmtDate(termAfter(s, "renewal"))}, so renewing early loses no days.`, hi: `आपका नया साल ${fmtDate(termAfter(s, "renewal"), "hi")} तक चलेगा, जल्दी रिन्यू करने पर कोई दिन नहीं घटता।` }));
+    else if (active)
+      renewExtra.push(b({ en: `Your new year starts the day you pay and runs to ${fmtDate(termAfter(s, "renewal"))}. Nights you already have keep their own dates.`, hi: `नया साल भुगतान के दिन से शुरू होकर ${fmtDate(termAfter(s, "renewal"), "hi")} तक चलेगा। पुरानी रातों की तारीखें वही रहेंगी।` }));
+    if (rule(s, "renew_gift_points") > 0)
+      renewExtra.push(b({ en: "One free night from MOS as thanks.", hi: "धन्यवाद के रूप में MOS की ओर से एक मुफ्त रात।" }));
     if (active && carry.points > 0)
       renewExtra.push(b({ en: `${pts(carry.points)} unused points carry forward, valid to ${fmtDate(carry.until)}.`, hi: `${pts(carry.points)} बचे पॉइंट्स आगे बढ़ेंगे, ${fmtDate(carry.until, "hi")} तक मान्य।` }));
     else if (active && rule(s, "renew_carry_cap") > 0)
       renewExtra.push(b({ en: `Unused points, up to ${pts(rule(s, "renew_carry_cap"))}, carry forward for ${rule(s, "renew_carry_days")} days.`, hi: `बचे पॉइंट्स, ${pts(rule(s, "renew_carry_cap"))} तक, ${rule(s, "renew_carry_days")} दिन के लिए आगे बढ़ते हैं।` }));
-    cards.push({ p: "renewal", title: active ? t("renewEarly") : t("renewal"), note: t("renewalValid"), enabled: true, featured: true, extra: renewExtra });
-    cards.push({ p: "topup", title: t("topup"), note: t("topupValid"), enabled: active && !topupClosed, why: !active ? t("needMembership") : topupClosed ? t("err_topupClosed") : undefined });
+    cards.push({ p: "renewal", title: m.plan === "launch" ? t("moveAnnual") : active ? t("renewEarly") : t("renewal"), note: t("renewalValid"), enabled: true, featured: true, extra: renewExtra });
+    if (m.plan !== "launch") cards.push({ p: "topup", title: t("topup"), note: t("topupValid"), enabled: active && !topupClosed, why: !active ? t("needMembership") : topupClosed ? t("err_topupClosed") : undefined });
   }
   return (
     <div>
@@ -42,10 +53,13 @@ export function Plans() {
         title={t("plansTitle")}
         sub={m ? (
           <span>
-            {active ? `${t("activeUntil")} ${fmtDate(m.end, s.lang)}` : `${t("expired")} ${fmtDate(m.end, s.lang)}`} {active && <Badge tone="emerald">{m.plan === "starter" ? t("starterTitle") : t("member")}</Badge>}
+            {active ? `${t("activeUntil")} ${fmtDate(m.end, s.lang)}` : `${t("expired")} ${fmtDate(m.end, s.lang)}`} {active && <Badge tone="emerald">{m.plan === "launch" ? t("launchTitle") : m.plan === "starter" ? t("starterTitle") : t("member")}</Badge>}
           </span>
         ) : undefined}
       />
+      {invited && typeof invited !== "string" && (
+        <div className="mb-6"><Notice tone="emerald">{b({ en: `${invited.name.split(" ")[0]} invited you. Join the annual plan and you each get a free night.`, hi: `${invited.name.split(" ")[0]} ने आपको बुलाया है। वार्षिक प्लान लें, दोनों को एक-एक रात मुफ्त।` })}</Notice></div>
+      )}
       <div className={cx("grid gap-5", cards.length > 2 ? "md:grid-cols-3" : "md:grid-cols-2")}>
         {cards.map((c) => {
           const price = productPrice(s, c.p);
@@ -59,8 +73,8 @@ export function Plans() {
                 ) : (
                   <div className="grid aspect-[1.6/1] w-full max-w-[260px] place-items-center rounded-2xl border border-brand-800/25 bg-white text-center">
                     <div>
-                      <div className="font-display text-5xl text-brand-800">{c.p === "topup" ? "+" : ""}{pts(points)}</div>
-                      <div className="text-sm font-semibold text-stone-600">{t("points")}</div>
+                      <div className="font-display text-6xl text-brand-800">{c.p === "topup" ? "+" : ""}{c.p === "topup" ? pts(points) : nightsIn(s, c.p)}</div>
+                      <div className="mt-1 font-semibold text-stone-600">{c.p === "topup" ? t("points") : t("nightsWord")}</div>
                     </div>
                   </div>
                 )}
@@ -69,8 +83,8 @@ export function Plans() {
                 <div className="text-sm font-semibold text-brand-700">{c.title}</div>
                 <div className="mt-2 font-display text-4xl text-brand-800">{inr(price)} <span className="text-base font-semibold text-stone-500">+ GST</span></div>
                 <div className="mt-1 flex flex-wrap items-baseline gap-x-2 text-lg font-bold text-stone-800">
-                  {pts(points)} {t("points")}
-                  <span className="text-sm font-medium text-gold-500">· {t("aboutNights")} {Math.floor(points / nightRate)} {t("nightsWord")}</span>
+                  {c.p === "topup" ? `${pts(points)} ${t("points")}` : `${nightsIn(s, c.p)} ${t("nightsWord")}`}
+                  <span className="text-sm font-medium text-stone-600">{c.p === "topup" ? `${t("aboutNights")} ${Math.floor(points / nightRate)} ${t("nightsWord")}` : b({ en: `kept as ${pts(points)} points`, hi: `${pts(points)} पॉइंट्स के रूप में` })}</span>
                 </div>
                 <p className="mt-2 text-sm text-stone-600">{c.note}</p>
                 {c.extra?.map((x, i) => (
@@ -113,7 +127,19 @@ export function Checkout({ route }: { route: Route }) {
   const price = productPrice(s, product);
   const points = productPoints(s, product);
   const gst = gstOn(s, price);
-  const title = product === "membership" ? t("annual") : product === "starter" ? t("starterTitle") : product === "topup" ? t("topup") : t("renewal");
+  const { b } = useStore();
+  const [code, setCode] = useState(product === "membership" ? s.refCode : "");
+  const friend = code.trim() ? findReferrer(s, code) : null;
+  const deal = product === "topup" ? null : [
+    b({ en: `${nightsIn(s, product)} nights of stay, sold to you by MOS. One room, up to 2 guests.`, hi: `${nightsIn(s, product)} रातों का ठहराव, जो MOS आपको बेचता है। एक कमरा, 2 मेहमान तक।` }),
+    product === "launch"
+      ? b({ en: "Varanasi only, and not on peak dates such as New Year week or Mahashivratri.", hi: "सिर्फ वाराणसी, और नव वर्ष सप्ताह या महाशिवरात्रि जैसी पीक तारीखों पर नहीं।" })
+      : b({ en: "Any partner hotel in four cities. A peak night counts as one and a half.", hi: "चारों शहरों का कोई भी पार्टनर होटल। पीक रात डेढ़ रात गिनी जाती है।" }),
+    b({ en: `Use them by ${fmtDate(termAfter(s, product))}. Unused nights end that day.`, hi: `${fmtDate(termAfter(s, product), "hi")} तक इस्तेमाल करें। बची रातें उस दिन खत्म हो जाती हैं।` }),
+    b({ en: "Nights cannot be sold, passed on or turned into cash.", hi: "रातों को बेचा, किसी को दिया या नकद में बदला नहीं जा सकता।" }),
+    ...(product === "renewal" ? [] : [b({ en: `Full refund within ${rule(s, "cooling_off_days")} days if you have not used any.`, hi: `कोई रात इस्तेमाल न की हो तो ${rule(s, "cooling_off_days")} दिन में पूरा रिफंड।` })]),
+  ];
+  const title = product === "launch" ? t("launchTitle") : product === "membership" ? t("annual") : product === "starter" ? t("starterTitle") : product === "topup" ? t("topup") : t("renewal");
   const carry = product === "renewal" ? carryPreview(s) : null;
 
   if (done) {
@@ -126,12 +152,28 @@ export function Checkout({ route }: { route: Route }) {
       <PageTitle title={t("checkout")} sub={title} />
       <Card className="p-5">
         <div className="space-y-2 text-sm">
-          <div className="flex justify-between"><span>{title} · {pts(points)} {t("points")}</span><span>{inr(price)}</span></div>
+          <div className="flex justify-between"><span>{title}, {product === "topup" ? `${pts(points)} ${t("points")}` : `${nightsIn(s, product)} ${t("nightsWord")}`}</span><span>{inr(price)}</span></div>
           <div className="flex justify-between text-stone-600"><span>{t("gst")} ({rule(s, "gst_pct")}%)</span><span>{inr(gst)}</span></div>
           <div className="flex justify-between border-t border-stone-200 pt-2 text-base font-bold"><span>{t("total")}</span><span>{inr(price + gst)}</span></div>
         </div>
         <p className="mt-3 text-xs text-stone-500">{t("expires")}: {fmtDate(termAfter(s, product), s.lang)}</p>
         {carry && carry.points > 0 && <p className="mt-1 text-xs font-medium text-brand-700">+ {pts(carry.points)} {t("points")} {t("lt_carry").toLowerCase()} · {fmtDate(carry.until, s.lang)}</p>}
+        {deal && (
+          <div className="mt-5 bg-ivory p-4">
+            <div className="font-display text-xl text-brand-800">{b({ en: "What you are buying", hi: "आप क्या खरीद रहे हैं" })}</div>
+            <ul className="mt-2 space-y-1.5 text-[15px] leading-snug text-stone-700">{deal.map((x) => <li key={x} className="flex gap-2"><Ico name="check" className="mt-0.5 h-4 w-4 shrink-0 text-gold-500" /><span>{x}</span></li>)}</ul>
+          </div>
+        )}
+        {product === "membership" && ruleOn(s, "ref_enabled") && (
+          <div className="mt-5">
+            <Field label={b({ en: "Friend's code (optional)", hi: "दोस्त का कोड (वैकल्पिक)" })}>
+              <input className={inputCls} value={code} onChange={(e) => { setCode(e.target.value.toUpperCase()); setErr(null); }} placeholder="ANITA0002" autoCapitalize="characters" autoComplete="off" />
+            </Field>
+            {friend && <p className={cx("mt-1.5 text-sm", typeof friend === "string" ? "text-rose-700" : "text-emerald-700")}>
+              {typeof friend === "string" ? t(`err_${friend}`) : b({ en: `${friend.name.split(" ")[0]}'s code. You each get a free night on ${fmtDate(addDays(s.today, rule(s, "cooling_off_days")))}.`, hi: `${friend.name.split(" ")[0]} का कोड। ${fmtDate(addDays(s.today, rule(s, "cooling_off_days")), "hi")} को दोनों को एक-एक मुफ्त रात।` })}
+            </p>}
+          </div>
+        )}
         <div className="mt-5">
           <div className="mb-2 text-xs font-semibold text-stone-600">{t("payWith")}</div>
           <div className="grid grid-cols-3 gap-2">
@@ -142,11 +184,12 @@ export function Checkout({ route }: { route: Route }) {
             ))}
           </div>
         </div>
-        {err && <div className="mt-3"><Notice tone="rose">{err === "topupClosed" ? t("err_topupClosed") : err}</Notice></div>}
+        {err && <div className="mt-3"><Notice tone="rose">{t(`err_${err}` as TKey)}</Notice></div>}
         <Button
           className="mt-5 w-full"
           onClick={() => {
-            const r = run((d) => purchase(d, product, method));
+            if (typeof friend === "string") return setErr(friend);
+            const r = run((d) => { const id = purchase(d, product, method, friend ?? undefined); d.refCode = ""; return id; });
             if (r.err) setErr(r.err);
             else setDone(r.val as string);
           }}

@@ -21,6 +21,12 @@ for (const ref of refs) {
   body = body.replaceAll("./_next/", "./next/").replaceAll('"/_next/', '"./next/');
   fs.writeFileSync(to, body);
 }
+// Pictures bundled with the site are named inside the scripts, not in index.html.
+const media = path.join(src, "_next/static/media");
+if (fs.existsSync(media)) for (const f of fs.readdirSync(media)) if (/\.(webp|png|jpe?g|svg)$/.test(f)) {
+  fs.mkdirSync(path.join(dst, "next/static/media"), { recursive: true });
+  fs.copyFileSync(path.join(media, f), path.join(dst, "next/static/media", f));
+}
 html = html.replaceAll("./_next/", "./next/");
 fs.writeFileSync(path.join(dst, "index.html"), html);
 fs.copyFileSync(path.join(src, "icon.svg"), path.join(dst, "icon.svg"));

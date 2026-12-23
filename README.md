@@ -110,3 +110,13 @@ Every login uses the code `123456`. No SMS is sent and there is no server: each 
 | 90000 00011 | Ganga Darshan Residency | hotel portal, accept or decline |
 | 90000 00012 | Kashi Vishram Inn | hotel portal, instant confirmation |
 | 90000 00021 | MOS Admin | admin panel |
+
+## Plans, launch pass and referral (draft for the lawyer)
+
+- MOS is the seller of every stay. Members buy nights; points only count them. No cash-out, transfer or use elsewhere.
+- Nothing prepaid runs past 365 days: renewal starts on the day of payment, and carry forward is replaced by one free night.
+- Launch pass: 15 nights, Varanasi, 90 days, not on peak dates, 100 passes. The number left on the site is a real count.
+- Referral: one level only. The friend takes the annual plan, both get one free night after the 7-day refund window, up to 5 a year, never cash.
+- Test it: open `#/plans?ref=ANITA0002` as 90000 00001, join the annual plan, use Demo, +7 days, then sign in as 90000 00002.
+
+All of these are rules in Admin, marked Pending until MOS and its lawyer approve them.

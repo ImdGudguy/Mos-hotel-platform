@@ -45,7 +45,8 @@ export function plans(s: State): Plan[] {
   const rec: Plan = { ...stated, key: "rec", label: "Decided: flat 1,500 with peak dates", single: 1500, consecutive: 1500, peakPct: 150, peakPayout: 1000 };
   const tiers: Plan = { ...stated, key: "tiers", label: "Keep two rates, single night at 1,500", single: 1500, consecutive: 2000, peakPct: 150, peakPayout: 1000 };
   const yatra: Plan = { ...rec, key: "yatra", label: "Yatra plan, decided rates", price: rule(s, "starter_price"), points: rule(s, "starter_points") };
-  return [live, stated, rec, tiers, yatra];
+  const launch: Plan = { ...rec, key: "launch", label: "Launch pass, 15 nights in 90 days", price: rule(s, "launch_price"), points: rule(s, "launch_points"), peakPct: 100, peakPayout: rule(s, "hotel_payout") };
+  return [live, stated, rec, tiers, yatra, launch];
 }
 
 export function run(p: Plan, a: Assumptions) {

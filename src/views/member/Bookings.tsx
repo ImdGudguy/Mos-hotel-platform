@@ -29,7 +29,7 @@ export function Book({ route }: { route: Route }) {
   const price = priceStay(s, nights, guests, room.maxGuests, { cityId: h.cityId, checkIn });
   const peaks = peaksInStay(s, h.cityId, checkIn, checkOut);
   const instant = instantFor(s, h);
-  const issues = eligibility(s, checkIn, checkOut, price.points);
+  const issues = eligibility(s, checkIn, checkOut, price.points, h.cityId);
   const blocking = issues.filter((i) => !i.pendingRule);
   const warnings = issues.filter((i) => i.pendingRule);
   const city = CITIES.find((c) => c.id === h.cityId)!;
@@ -92,7 +92,7 @@ export function Book({ route }: { route: Route }) {
         </div>
 
         {blocking.map((i) => (
-          <div key={i.code} className="mt-3"><Notice tone="rose">{t(`err_${i.code}` as TKey)}{i.code === "notEnoughPoints" || i.code === "notMember" || i.code === "beyondMembership" ? <> <button className="font-bold underline" onClick={() => go("/plans")}>{t("membership")}</button></> : null}</Notice></div>
+          <div key={i.code} className="mt-3"><Notice tone="rose">{t(`err_${i.code}` as TKey)}{i.code === "notEnoughPoints" || i.code === "notMember" || i.code === "beyondMembership" || i.code === "launchOnly" ? <> <button className="font-bold underline" onClick={() => go("/plans")}>{t("membership")}</button></> : null}</Notice></div>
         ))}
         {warnings.map((i) => (
           <div key={i.code} className="mt-3"><Notice>{t(`err_${i.code}` as TKey)} {t("ruleDraft")}</Notice></div>

@@ -11,6 +11,7 @@ import { CityScene, Ico, VaranasiScene } from "@/components/art";
 import { KashiDay } from "@/components/KashiDay";
 import { play } from "@/lib/sound";
 import { Doorman, type Pose } from "@/components/Doorman";
+import { HotelStrip, OfferDeck } from "@/components/Offers";
 import { MemberCard } from "@/components/MemberCard";
 
 export function SearchForm({ initial, dark }: { initial?: { city?: string; in?: string; out?: string; g?: string }; dark?: boolean }) {
@@ -315,8 +316,10 @@ export function Home() {
   return (
     <div>
       <Hero />
+      <OfferDeck />
       <CityDoors />
       <KashiDay />
+      <HotelStrip />
       <CardStory />
 
       <section className="bg-ivory">

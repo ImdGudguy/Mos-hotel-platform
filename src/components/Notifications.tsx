@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useStore } from "@/lib/store";
-import { expiringSoon, fmtDate, inr, pts } from "@/lib/engine";
+import { expiringSoon, myReferrals, fmtDate, inr, pts } from "@/lib/engine";
 import { go } from "@/lib/router";
 import type { State } from "@/lib/types";
 import type { TKey } from "@/lib/i18n";
@@ -25,6 +25,11 @@ function notesFor(s: State): Note[] {
     }
   }
   for (const e of s.ledger.filter((x) => x.type === "expire")) out.push({ ts: e.ts, key: "n_expired", detail: `${pts(Math.abs(e.points))}`, link: "/wallet" });
+  for (const r of myReferrals(s)) {
+    if (r.status === "cancelled") continue;
+    out.push({ ts: `${r.joined}T10:00:00`, key: "n_refWaiting", detail: r.friendName.split(" ")[0], link: "/refer" });
+    if (r.gaveOwner === "given") out.push({ ts: `${r.due}T09:00:00`, key: "n_refDone", detail: r.friendName.split(" ")[0], link: "/wallet" });
+  }
   const soon = expiringSoon(s);
   if (soon > 0) out.push({ ts: `${s.today}T08:00:00`, key: "n_expiring", detail: `${pts(soon)}`, link: "/wallet" });
   for (const k of s.tickets.filter((x) => (x.owner ?? s.accountId) === s.accountId)) for (const r of k.replies) out.push({ ts: r.ts, key: "n_ticket", detail: k.subject, link: "/help" });

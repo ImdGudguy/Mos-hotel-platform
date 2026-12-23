@@ -1,11 +1,11 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { runExpiry } from "./engine";
+import { runExpiry, runReferrals } from "./engine";
 import { seedState } from "./seed";
 import type { Bi, State } from "./types";
 import { T, type TKey } from "./i18n";
 
-const KEY = "mos-prototype-v3"; // v3: gap review rules adopted (Dec 2026)
+const KEY = "mos-prototype-v4"; // v4: launch pass, referral, 365-day limit on prepaid nights
 
 type Ctx = {
   s: State;
@@ -50,6 +50,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       try {
         fn(draft);
         runExpiry(draft);
+        runReferrals(draft);
         return draft;
       } catch (e) {
         err = e instanceof Error ? e.message : String(e);

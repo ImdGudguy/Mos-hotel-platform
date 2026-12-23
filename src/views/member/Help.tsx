@@ -22,6 +22,30 @@ export const faqs = (s: State): { q: Bi; a: Bi; draft?: boolean }[] => [
         },
   },
   {
+    q: { en: "Who am I buying my stay from?", hi: "मैं ठहराव किससे खरीद रहा हूं?" },
+    a: {
+      en: "From MOS. You pay MOS, MOS gives you the GST invoice, and MOS is responsible for your stay. We pay the hotel ourselves, so you pay nothing at the desk unless you order extras.",
+      hi: "MOS से। आप MOS को भुगतान करते हैं, GST इनवॉइस MOS देता है, और आपके ठहराव की ज़िम्मेदारी MOS की है। होटल को हम भुगतान करते हैं, इसलिए अतिरिक्त सेवाओं के अलावा रिसेप्शन पर कुछ नहीं देना होता।",
+    },
+    draft: true,
+  },
+  {
+    q: { en: "Are points the same as money?", hi: "क्या पॉइंट्स पैसे जैसे हैं?" },
+    a: {
+      en: "No. Points only count the nights you have bought from MOS. They cannot be withdrawn, sold, sent to someone else or used to pay for anything other than a MOS stay.",
+      hi: "नहीं। पॉइंट्स सिर्फ MOS से खरीदी गई रातों की गिनती हैं। इन्हें निकाला, बेचा या किसी को भेजा नहीं जा सकता, और MOS ठहराव के अलावा कहीं इस्तेमाल नहीं किया जा सकता।",
+    },
+    draft: true,
+  },
+  {
+    q: { en: "How does inviting a friend work?", hi: "दोस्त को बुलाने पर क्या मिलता है?" },
+    a: {
+      en: `Share your code. When a new member takes the annual plan with it and keeps it past the ${rule(s, "cooling_off_days")}-day refund window, you each get one free night, valid for ${rule(s, "ref_days")} days. You can earn up to ${rule(s, "ref_cap")} a year. You earn only for friends you invite yourself, and never in cash.`,
+      hi: `अपना कोड भेजें। जब नया सदस्य उससे वार्षिक प्लान लेता है और ${rule(s, "cooling_off_days")} दिन की रिफंड अवधि के बाद भी सदस्य रहता है, तो आप दोनों को ${rule(s, "ref_days")} दिन के लिए एक-एक रात मुफ्त मिलती है। साल में ${rule(s, "ref_cap")} तक। यह सिर्फ उन दोस्तों पर मिलता है जिन्हें आपने खुद बुलाया, और कभी नकद नहीं।`,
+    },
+    draft: true,
+  },
+  {
     q: { en: "When are my points deducted?", hi: "मेरे पॉइंट्स कब कटते हैं?" },
     a: {
       en: `At hotels with guaranteed rooms, your booking is confirmed and the points are deducted straight away. At other hotels the points are held until the hotel confirms, within ${rule(s, "confirm_hours")} hours. If the hotel declines or does not reply in time, the points come back and any charge is refunded.`,
@@ -31,8 +55,8 @@ export const faqs = (s: State): { q: Bi; a: Bi; draft?: boolean }[] => [
   {
     q: { en: "Do points expire, and what happens when I renew?", hi: "क्या पॉइंट्स खत्म होते हैं, और रिन्यू करने पर क्या होता है?" },
     a: {
-      en: `Membership points last 365 days from payment. Top-up points end with your membership year. When you renew, up to ${pts(rule(s, "renew_carry_cap"))} unused points carry forward for ${rule(s, "renew_carry_days")} days, and renewing early adds the new year after the current one ends.`,
-      hi: `सदस्यता पॉइंट्स भुगतान से 365 दिन चलते हैं। टॉप-अप पॉइंट्स सदस्यता वर्ष के साथ खत्म होते हैं। रिन्यू करने पर ${pts(rule(s, "renew_carry_cap"))} तक बचे पॉइंट्स ${rule(s, "renew_carry_days")} दिन आगे बढ़ते हैं, और जल्दी रिन्यू करने पर नया साल मौजूदा साल खत्म होने के बाद जुड़ता है।`,
+      en: `Every night you buy must be used within 365 days of paying, or 90 days for the launch pass. Renew any time: the new year starts the day you pay, nights you already have keep their own dates, and you get a free night as thanks.`,
+      hi: `खरीदी हुई हर रात भुगतान के 365 दिन के भीतर इस्तेमाल करनी होती है, लॉन्च पास में 90 दिन के भीतर। कभी भी रिन्यू करें: नया साल भुगतान के दिन से शुरू होता है, पुरानी रातों की तारीखें वही रहती हैं, और धन्यवाद के रूप में एक रात मुफ्त मिलती है।`,
     },
     draft: true,
   },

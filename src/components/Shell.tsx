@@ -35,6 +35,7 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
     { to: "/plans", label: t("membership"), key: "plans" },
     { to: "/wallet", label: t("wallet"), key: "wallet" },
     { to: "/bookings", label: t("myBookings"), key: "bookings" },
+    { to: "/refer", label: t("referLink"), key: "refer" },
     { to: "/help", label: t("help"), key: "help" },
   ];
   const hotelNav = [
@@ -94,6 +95,7 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
                 onClick={() => go(n.to)}
                 className={cx(
                   "relative whitespace-nowrap px-3 py-2 text-sm font-medium transition",
+                  n.key === "refer" && "md:hidden xl:block",
                   active === n.key ? "text-gold-200" : "text-white/80 hover:text-white",
                 )}
               >
@@ -230,6 +232,7 @@ export function Shell({ children, active }: { children: ReactNode; active: strin
                 <li>{s.lang === "hi" ? "हिंदी और अंग्रेज़ी में सहायता" : "Support in Hindi and English"}</li>
                 <li><button className="underline-offset-4 hover:underline" onClick={() => go("/help")}>{t("faqs")}</button></li>
                 <li><button className="underline-offset-4 hover:underline" onClick={() => go("/bookings")}>{t("myBookings")}</button></li>
+                <li><button className="underline-offset-4 hover:underline" onClick={() => go("/refer")}>{t("referLink")}</button></li>
               </ul>
             </div>
             <div>

@@ -52,7 +52,7 @@ export interface PeakPeriod {
   confirmed: boolean; // false = approximate dates, to confirm with the panchang
 }
 
-export type LotSource = "membership" | "starter" | "topup" | "renewal" | "adjustment" | "carry" | "goodwill";
+export type LotSource = "membership" | "starter" | "topup" | "renewal" | "adjustment" | "carry" | "goodwill" | "launch" | "referral" | "gift";
 
 export interface PointLot {
   id: string;
@@ -123,7 +123,7 @@ export interface Booking {
   rating?: { stars: number; text: string };
 }
 
-export type PaymentType = "membership" | "starter" | "topup" | "renewal" | "booking_cash" | "refund";
+export type PaymentType = "launch" | "membership" | "starter" | "topup" | "renewal" | "booking_cash" | "refund";
 
 export interface Payment {
   id: string;
@@ -143,9 +143,25 @@ export interface Member {
   name: string;
   phone: string;
   email: string;
-  membership: null | { start: string; end: string; status: "active" | "expired"; plan?: "annual" | "starter" };
+  membership: null | { start: string; end: string; status: "active" | "expired"; plan?: "annual" | "starter" | "launch" };
   marketingConsent?: boolean;
   deletionRequested?: string; // date requested
+}
+
+// One friend who joined with one member's code. There is no second level.
+export interface Referral {
+  id: string;
+  code: string;
+  by: string; // account (phone) of the member who shared the code
+  byName: string;
+  friend: string; // account (phone) of the new member
+  friendName: string;
+  payId: string;
+  joined: string;
+  due: string; // the day both free nights are added, once the refund window has closed
+  status: "waiting" | "done" | "cancelled";
+  gaveOwner?: "given" | "capped" | "inactive";
+  gaveFriend?: "given" | "inactive";
 }
 
 export interface Ticket {
@@ -207,5 +223,7 @@ export interface State {
   parked: Record<string, { member: Member; lots: PointLot[]; ledger: LedgerEntry[]; compare: string[]; notifSeen: string }>; // other members, by phone
   staff: null | { name: string; phone: string; hotelId?: string }; // signed-in hotel or admin login
   tickets: Ticket[];
+  referrals: Referral[];
+  refCode: string; // a friend's code from an invite link, waiting for checkout
   notifSeen: string; // ISO timestamp of the last time the bell was opened
 }

@@ -21,11 +21,11 @@ export function Dashboard() {
   const { s } = useStore();
   const pays = s.payments.filter((p) => p.status !== "failed");
   const sum = (type: string) => pays.filter((p) => p.type === type).reduce((a, p) => a + p.amount, 0);
-  const memberships = s.payments.filter((p) => p.type === "membership" || p.type === "renewal").length;
+  const memberships = s.payments.filter((p) => ["launch", "membership", "starter", "renewal"].includes(p.type)).length;
   const pending = s.bookings.filter((b) => b.status === "pending");
   const overdue = pending.filter((b) => b.escalated);
   // Sample liability: points sold to sample members minus points they have used, plus the demo member's wallet.
-  const othersSold = s.payments.filter((p) => p.memberName !== s.member.name).reduce((a, p) => a + (p.type === "topup" ? 5000 : p.type === "membership" || p.type === "renewal" ? 15000 : 0), 0);
+  const othersSold = s.payments.filter((p) => p.memberName !== s.member.name).reduce((a, p) => a + (p.type === "launch" ? 22500 : p.type === "topup" ? 5000 : p.type === "membership" || p.type === "renewal" ? 15000 : 0), 0);
   const othersUsed = s.bookings.filter((b) => b.memberId !== "me" && !["rejected", "auto_cancelled", "cancelled"].includes(b.status)).reduce((a, b) => a + b.points, 0);
   const liability = othersSold - othersUsed + available(s) + heldPoints(s);
   const payoutDue = s.bookings.filter(settles).reduce((a, b) => a + payoutFor(s, b).total, 0);
@@ -36,7 +36,7 @@ export function Dashboard() {
   const weeks = Array.from({ length: 6 }, (_, i) => {
     const start = addD(s.today, -7 * (6 - i) + 1);
     const total = s.payments
-      .filter((p) => ["membership", "renewal", "topup"].includes(p.type) && p.status !== "failed")
+      .filter((p) => ["launch", "membership", "starter", "renewal", "topup"].includes(p.type) && p.status !== "failed")
       .filter((p) => { const d = diffDays(start, p.ts.slice(0, 10)); return d >= 0 && d < 7; })
       .reduce((a, p) => a + p.amount, 0);
     return { start, total };
@@ -537,6 +537,21 @@ export function Members() {
               <span key="a" className="text-xs">{e.actor}</span>,
             ])}
             empty="No points activity yet. Buy a membership on the Member site."
+          />
+        </Card>
+      </div>
+      <div>
+        <h2 className="mb-2 font-bold">Referrals</h2>
+        <p className="mb-2 text-xs text-stone-500">One level only. Free nights are added after the friend&apos;s refund window closes.</p>
+        <Card>
+          <Table
+            head={["Joined", "New member", "Invited by", "Code", "Free nights", "Status"]}
+            rows={s.referrals.map((r) => [
+              fmtDate(r.joined), r.friendName, r.byName, <span key="c" className="font-mono text-xs">{r.code}</span>,
+              r.status === "waiting" ? `Due ${fmtDate(r.due)}` : r.status === "cancelled" ? "None" : `${r.friendName}: ${r.gaveFriend}, ${r.byName}: ${r.gaveOwner}`,
+              <Badge key="s" tone={r.status === "done" ? "emerald" : r.status === "waiting" ? "amber" : "stone"}>{r.status}</Badge>,
+            ])}
+            empty="No one has joined with a friend's code yet."
           />
         </Card>
       </div>

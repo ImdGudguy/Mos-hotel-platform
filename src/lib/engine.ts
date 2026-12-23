@@ -81,7 +81,11 @@ const ledger = (s: State, e: Omit<LedgerEntry, "id" | "ts">) => {
 
 // ---------- wallet ----------
 export const liveLots = (s: State) => s.lots.filter((l) => l.expires >= s.today);
-export const available = (s: State) => liveLots(s).reduce((a, l) => a + l.remaining, 0);
+// Launch-pass points work only in the launch city and not on peak dates.
+export const LAUNCH_CITY = "varanasi";
+type Where = { cityId: string; peak: boolean };
+const lotFits = (l: PointLot, at?: Where) => l.source !== "launch" || !at || (at.cityId === LAUNCH_CITY && !at.peak);
+export const available = (s: State, at?: Where) => liveLots(s).filter((l) => lotFits(l, at)).reduce((a, l) => a + l.remaining, 0);
 export const heldPoints = (s: State) =>
   s.bookings
     .filter((b) => b.memberId === "me" && b.status === "pending")
@@ -105,8 +109,8 @@ function creditLot(s: State, source: PointLot["source"], points: number, expires
 }
 
 // Hold points earliest-expiry-first (Decision 5 pending; this is the expected default).
-function holdPoints(s: State, amount: number, ref: string) {
-  const lots = liveLots(s).filter((l) => l.remaining > 0).sort((a, b) => a.expires.localeCompare(b.expires));
+function holdPoints(s: State, amount: number, ref: string, at: Where) {
+  const lots = liveLots(s).filter((l) => l.remaining > 0 && lotFits(l, at)).sort((a, b) => a.expires.localeCompare(b.expires));
   const holds: Booking["holds"] = [];
   let left = amount;
   for (const lot of lots) {
@@ -152,7 +156,7 @@ export function gstOn(s: State, amount: number) {
   return Math.round((amount * rule(s, "gst_pct")) / 100);
 }
 
-export type Product = Extract<PaymentType, "membership" | "starter" | "topup" | "renewal">;
+export type Product = Extract<PaymentType, "launch" | "membership" | "starter" | "topup" | "renewal">;
 type Method = "UPI" | "Card" | "Net banking" | "Offline";
 
 export const productPrice = (s: State, p: Product) => rule(s, `${p}_price`);
@@ -161,7 +165,7 @@ export const productPoints = (s: State, p: Product) => rule(s, `${p}_points`);
 // The membership end date a purchase would produce, for showing before payment.
 export function termAfter(s: State, p: Product) {
   const m = s.member.membership;
-  const days = rule(s, "membership_days");
+  const days = rule(s, p === "launch" ? "launch_days" : "membership_days");
   if (p === "topup") return m?.end ?? s.today;
   if (p === "renewal" && m && m.status === "active" && ruleOn(s, "early_renew_from_expiry")) return addDays(m.end, days);
   return addDays(s.today, days - 1);
@@ -177,12 +181,19 @@ export function carryPreview(s: State) {
   return { points: Math.min(cap, open), until };
 }
 
-export function purchase(s: State, type: Product, method: Method) {
+// Launch passes still on sale: a real count of what has been sold.
+export const launchLeft = (s: State) =>
+  ruleOn(s, "launch_enabled") ? Math.max(0, rule(s, "launch_seats") - s.payments.filter((p) => p.type === "launch" && p.status === "success").length) : 0;
+
+export function purchase(s: State, type: Product, method: Method, friend?: { phone: string; name: string; code: string }) {
+  if (type === "launch" && launchLeft(s) < 1) throw new Error("launchFull");
+  if (["launch", "membership", "starter"].includes(type) && s.member.membership) throw new Error("alreadyMember");
   if (type === "starter" && !ruleOn(s, "starter_enabled")) throw new Error("Yatra plan is switched off");
   const m = s.member.membership;
   const active = m?.status === "active";
   if (type === "topup") {
     if (!active) throw new Error("Top-up needs an active membership");
+    if (m!.plan === "launch") throw new Error("topupLaunch");
     if (diffDays(s.today, m!.end) < rule(s, "topup_cutoff_days")) throw new Error("topupClosed");
   }
   const price = productPrice(s, type);
@@ -214,9 +225,17 @@ export function purchase(s: State, type: Product, method: Method) {
         ledger(s, { type: "carry", points: carry.points, ref: payId, lotId: lot.id, note: `Carried forward on renewal, valid to ${carry.until}`, actor: "System" });
       }
     }
-    const start = type === "renewal" && active && ruleOn(s, "early_renew_from_expiry") ? m!.start : s.today;
-    s.member.membership = { start, end, status: "active", plan: type === "starter" ? "starter" : "annual" };
+    const start = type === "renewal" && active ? m!.start : s.today;
+    s.member.membership = { start, end, status: "active", plan: type === "starter" || type === "launch" ? type : "annual" };
     creditLot(s, type, productPoints(s, type), end, payId, actor);
+    const gift = rule(s, "renew_gift_points");
+    if (type === "renewal" && gift > 0) creditLot(s, "gift", gift, end, payId, "MOS");
+    if (type === "membership" && friend && ruleOn(s, "ref_enabled") && friend.phone !== s.accountId) {
+      s.referrals.unshift({
+        id: nextId(s, "REF"), code: friend.code, by: friend.phone, byName: friend.name, friend: s.accountId, friendName: s.member.name,
+        payId, joined: s.today, due: addDays(s.today, rule(s, "cooling_off_days")), status: "waiting",
+      });
+    }
   }
   log(s, s.member.name, `Paid ${inr(price + gst)} for ${type} (${method})`);
   return payId;
@@ -225,7 +244,7 @@ export function purchase(s: State, type: Product, method: Method) {
 // Decision 18 (pending): full refund within the cooling-off window if no points from that purchase were used.
 export function coolingOff(s: State) {
   const m = s.member.membership;
-  const pay = s.payments.find((p) => p.memberName === s.member.name && ["membership", "starter"].includes(p.type) && p.status === "success");
+  const pay = s.payments.find((p) => p.memberName === s.member.name && ["launch", "membership", "starter"].includes(p.type) && p.status === "success");
   if (!m || m.status !== "active" || !pay) return { ok: false as const, why: "none" };
   const daysSince = diffDays(pay.ts.slice(0, 10), s.today);
   const lot = s.lots.find((l) => s.ledger.some((e) => e.type === "credit" && e.ref === pay.id && e.lotId === l.id));
@@ -240,6 +259,7 @@ export function cancelMembership(s: State) {
   const c = coolingOff(s);
   if (!c.ok) throw new Error("coolingOffClosed");
   c.pay.status = "refunded";
+  for (const r of s.referrals) if (r.payId === c.pay.id && r.status === "waiting") r.status = "cancelled";
   s.payments.unshift({
     id: nextId(s, "PAY"), ts: nowTs(s), type: "refund", amount: -c.pay.amount, gst: -c.pay.gst, total: -c.pay.total, method: c.pay.method,
     status: "success", invoiceNo: `CN/26-27/${String(s.payments.length + 1).padStart(4, "0")}`, ref: c.pay.id, memberName: s.member.name,
@@ -248,6 +268,38 @@ export function cancelMembership(s: State) {
   c.lot.remaining = 0;
   s.member.membership = null;
   log(s, s.member.name, `Cancelled membership within ${rule(s, "cooling_off_days")} days, refunded ${inr(c.pay.total)}`);
+}
+
+// ---------- refer a friend ----------
+// ANITA0002: first name plus the last four digits of the phone number.
+export const refCodeFor = (name: string, phone: string) =>
+  `${(name.split(" ")[0].toUpperCase().match(/[A-Z]/g) ?? ["M", "O", "S"]).join("").slice(0, 10)}${phone.replace(/\D/g, "").slice(-4)}`;
+export const myReferrals = (s: State) => s.referrals.filter((r) => r.by === s.accountId);
+
+// Adds the free nights once the friend's refund window has closed. A wallet that
+// is not loaded in this browser yet is settled the next time that member signs in.
+export function runReferrals(s: State) {
+  for (const r of s.referrals) {
+    if (r.status !== "waiting" || s.today < r.due) continue;
+    const give = (phone: string) => {
+      let ok = false;
+      withWallet(s, phone, () => {
+        const m = s.member.membership;
+        if (m?.status !== "active" || m.end < s.today) return;
+        const until = addDays(s.today, rule(s, "ref_days") - 1);
+        creditLot(s, "referral", rule(s, "ref_points"), until < m.end ? until : m.end, r.id, "MOS");
+        ok = true;
+      });
+      return ok;
+    };
+    const loaded = (phone: string) => phone === s.accountId || !!s.parked[phone];
+    if (!r.gaveFriend && loaded(r.friend)) r.gaveFriend = give(r.friend) ? "given" : "inactive";
+    if (!r.gaveOwner && loaded(r.by)) {
+      const year = s.referrals.filter((x) => x.by === r.by && x.gaveOwner === "given" && diffDays(x.due, r.due) < 365).length;
+      r.gaveOwner = year >= rule(s, "ref_cap") ? "capped" : give(r.by) ? "given" : "inactive";
+    }
+    if (r.gaveFriend && r.gaveOwner) r.status = "done";
+  }
 }
 
 // ---------- availability ----------
@@ -270,12 +322,13 @@ export function hotelAvailable(s: State, h: Hotel, checkIn: string, checkOut: st
 }
 
 // ---------- booking eligibility ----------
-export function eligibility(s: State, checkIn: string, checkOut: string, pointsNeeded: number) {
+export function eligibility(s: State, checkIn: string, checkOut: string, pointsNeeded: number, cityId?: string) {
   const issues: { code: string; pendingRule?: boolean }[] = [];
   if (!s.member.membership || s.member.membership.status !== "active") issues.push({ code: "notMember" });
   else if (checkOut > addDays(s.member.membership.end, 1)) issues.push({ code: "beyondMembership" });
   if (checkIn < s.today) issues.push({ code: "pastDate" });
   if (available(s) < pointsNeeded) issues.push({ code: "notEnoughPoints" });
+  else if (cityId && available(s, { cityId, peak: peaksInStay(s, cityId, checkIn, checkOut).length > 0 }) < pointsNeeded) issues.push({ code: "launchOnly" });
   const upcoming = s.bookings.filter((b) => b.memberId === "me" && ["pending", "confirmed"].includes(b.status) && b.checkIn >= s.today).length;
   if (upcoming >= rule(s, "max_active_bookings")) issues.push({ code: "tooManyBookings", pendingRule: ruleStatus(s, "max_active_bookings") === "pending" });
   const nights = diffDays(checkIn, checkOut);
@@ -304,7 +357,7 @@ export function createBooking(
   const price = priceStay(s, nights, p.guests, room.maxGuests, { cityId: hotel.cityId, checkIn: p.checkIn });
   // Recheck availability right before holding points (Section 9).
   if (rangeLeft(s, p.hotelId, p.roomTypeId, p.checkIn, p.checkOut) < 1) throw new Error("soldOut");
-  const blocking = eligibility(s, p.checkIn, p.checkOut, price.points).filter((i) => !i.pendingRule);
+  const blocking = eligibility(s, p.checkIn, p.checkOut, price.points, hotel.cityId).filter((i) => !i.pendingRule);
   if (blocking.length) throw new Error(blocking[0].code);
   const id = nextId(s, "MOS");
   const b: Booking = {
@@ -315,7 +368,7 @@ export function createBooking(
     ruleVersion: s.ruleVersion,
     peakNights: price.peakNights,
   };
-  b.holds = holdPoints(s, price.points, id);
+  b.holds = holdPoints(s, price.points, id, { cityId: hotel.cityId, peak: price.peakNights > 0 });
   if (price.cash > 0) {
     s.payments.unshift({
       id: nextId(s, "PAY"), ts: nowTs(s), type: "booking_cash", amount: price.cash, gst: 0, total: price.cash, method: "UPI",
@@ -364,19 +417,26 @@ function restorePart(s: State, b: Booking, amount: number, note: string, actor: 
 
 // Runs a change against the wallet of the member who owns the booking, even
 // when a different member is the one currently loaded.
-function asOwner(s: State, b: Booking, fn: () => void) {
-  const key = b.memberId.startsWith("acc-") ? b.memberId.slice(4) : "";
-  const p = key && s.parked?.[key];
+function withWallet(s: State, phone: string, fn: () => void) {
+  const p = phone !== s.accountId && s.parked?.[phone];
   if (!p) return fn();
   const mine = { member: s.member, lots: s.lots, ledger: s.ledger };
   Object.assign(s, { member: p.member, lots: p.lots, ledger: p.ledger });
-  b.memberId = "me";
   try {
     fn();
   } finally {
     Object.assign(p, { member: s.member, lots: s.lots, ledger: s.ledger });
-    b.memberId = `acc-${key}`;
     Object.assign(s, mine);
+  }
+}
+function asOwner(s: State, b: Booking, fn: () => void) {
+  const key = b.memberId.startsWith("acc-") ? b.memberId.slice(4) : "";
+  if (!key || !s.parked?.[key]) return fn();
+  b.memberId = "me";
+  try {
+    withWallet(s, key, fn);
+  } finally {
+    b.memberId = `acc-${key}`;
   }
 }
 

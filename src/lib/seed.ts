@@ -82,6 +82,8 @@ export function seedState(): State {
     parked: {},
     staff: null,
     tickets: [],
+    referrals: [],
+    refCode: "",
     notifSeen: "",
   };
 }

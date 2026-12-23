@@ -1,4 +1,5 @@
 import { addDays, auditLog, createBooking, purchase, rateStay, rebookAfterFailure, runExpiry, setBookingStatus } from "./engine";
+import { refCodeFor } from "./engine";
 import type { Bi, Member, State } from "./types";
 
 // Test logins for the prototype. Nothing here is secret: there is no server, no
@@ -37,7 +38,7 @@ export const TEST_ACCOUNTS: TestAccount[] = [
   },
   {
     phone: "9000000003", name: "Suresh Yadav", email: "suresh@example.com", kind: "member",
-    what: { en: "Year ending in 19 days: expiring points, renew early, carry forward, top-up closed", hi: "साल 19 दिन में खत्म: एक्सपायर होते पॉइंट्स, जल्दी रिन्यूअल, कैरी फॉरवर्ड" },
+    what: { en: "Year ending in 19 days: expiring points, renew early with a free night, top-up closed", hi: "साल 19 दिन में खत्म: एक्सपायर होते पॉइंट्स, जल्दी रिन्यूअल और एक मुफ्त रात" },
     story: (d) => {
       on(d, -345, () => purchase(d, "membership", "Card"));
       pastStay(d, "h-vns-3", -200, 3, 5);
@@ -72,6 +73,14 @@ export const TEST_ACCOUNTS: TestAccount[] = [
 ];
 
 export const testAccount = (phone: string) => TEST_ACCOUNTS.find((a) => a.phone === phone);
+// The member a friend's code belongs to, or why it cannot be used.
+export function findReferrer(d: State, raw: string): { phone: string; name: string; code: string } | "refUnknown" | "refSelf" {
+  const code = raw.trim().toUpperCase();
+  if (code === refCodeFor(d.member.name, d.accountId)) return "refSelf";
+  for (const [phone, p] of Object.entries(d.parked)) if (p.member.membership && refCodeFor(p.member.name, phone) === code) return { phone, name: p.member.name, code };
+  const a = TEST_ACCOUNTS.find((x) => x.kind === "member" && x.story && refCodeFor(x.name, x.phone) === code);
+  return a ? { phone: a.phone, name: a.name, code } : "refUnknown";
+}
 export const prettyPhone = (p: string) => `+91 ${p.slice(0, 5)} ${p.slice(5)}`;
 
 // Makes another member the one signed in. The previous member's points, history

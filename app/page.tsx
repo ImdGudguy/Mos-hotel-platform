@@ -11,6 +11,7 @@ import { Book, BookingDetail, MyBookings } from "@/views/member/Bookings";
 import { PartnerAvailability, PartnerHome, PartnerSettlement } from "@/views/hotel/Partner";
 import { Audit, Dashboard, Economics, Hotels, Members, Operations, Payments, Rules, Settlement, Support } from "@/views/admin/Admin";
 import { Account, SignIn, SignInGate } from "@/views/member/Account";
+import { Refer } from "@/views/member/Refer";
 import { Help } from "@/views/member/Help";
 
 function App() {
@@ -29,6 +30,12 @@ function App() {
       });
   }, [roleForRoute, s.role, act]);
 
+  // An invite link carries a friend's code. Keep it until checkout.
+  const ref = route.q.get("ref");
+  useEffect(() => {
+    if (ref) act((d) => void (d.refCode = ref.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 16)));
+  }, [ref, act]);
+
   let view: import("react").ReactNode = <Home />;
   let active = "home";
   if (p0 === "search") [view, active] = [<Search route={route} key="s" />, "search"];
@@ -41,6 +48,7 @@ function App() {
   else if (p0 === "bookings") [view, active] = [<MyBookings />, "bookings"];
   else if (p0 === "signin") [view, active] = [<SignIn route={route} key="si" />, "signin"];
   else if (p0 === "account") [view, active] = [<Account />, "account"];
+  else if (p0 === "refer") [view, active] = [<Refer />, "refer"];
   else if (p0 === "help") [view, active] = [<Help />, "help"];
   else if (p0 === "booking") [view, active] = [<BookingDetail route={route} />, "bookings"];
   else if (p0 === "partner") {
